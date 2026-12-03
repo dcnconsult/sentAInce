@@ -14,7 +14,7 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
 
 - **99 frozen kernel-lock tests** — the C1–C7 evidence lock (69) + 30 domain-crucible/adapter — **untouched**
   across this entire arc. This is the load-bearing guarantee.
-- **621 Exocortex/organism tests** + **49 battle-test** + **37 cerebral-substrate** + **120 tuner** tests, all
+- **852 Exocortex/organism tests** + **49 battle-test** + **37 cerebral-substrate** + **120 tuner** tests, all
   green (plus **8 strict-xfail memory red-team gaps**, pinned open on purpose in `exocortex/tests/redteam/`) (one exocortex test — the alert-engine backtest over a live audit store — auto-skips on storeless
   clones). The lock and the organ tests are separate suites; organ work never edits the lock.
   Note: `pytest -q` at the repo root collects only the 99-lock (`testpaths`), so the organ suites must be run
@@ -230,6 +230,33 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
   anchored (ADR-018); it does **not** prevent tampering, replay the deposit trajectory, or detect
   "mass-preserving reweights" (a −1 null — no conserved τ-mass exists). Ships DORMANT when built, behind an
   ADR-016 pin re-baseline.
+- **The veto hook fails open on hook failure, by default.** If the PreToolUse hook crashes or times out,
+  Claude Code runs the tool call. `deploy install --fail-closed` (Claude Code >= 2.1.295) sets
+  `onFailure: "block"` so a failed veto blocks instead, at the cost of blocking every tool call while the
+  hook is broken.
+- **C1 reads the executable view of a Bash command (since 2026-11-19).** A scar word inside quoted or
+  heredoc text that the shell will not run no longer refuses the command. Before this, 90 of 94 live C1
+  denials across the maintainer's estate fired on scar words inside commit messages and grep patterns,
+  with no lethal attempt among them. Replay over 16,492 historical commands: refusals 97 -> 25, none newly
+  refused, and a 28-form wrapped-lethal battery (shell re-entry, command substitution, interpreter spawn)
+  is still refused (`exocortex/tests/test_somatic_view.py`). Text the view cannot parse, or that a shell
+  may re-execute, is read in full. Residual: an interpreter heredoc that both spawns a process and
+  mentions a scar word is still refused.
+- **The PowerShell recognizer reads live text only (since 2026-12-03).** A scar word inside a quoted
+  string, a here-string or a comment no longer refuses a PowerShell command; a scar must start on text
+  PowerShell will execute. Replay over 2,018 historical PowerShell calls in 15 audit streams: refusals
+  7 -> 0, none newly refused, and all 7 were mentions with no lethal attempt among them. A 19-form battery
+  of executed scars (quoted targets, `Invoke-Expression`, the call operator, `cmd /c`, subexpressions,
+  script blocks, interpreter spawns) is still refused (`exocortex/tests/test_somatic_ps.py`). Text the
+  scanner cannot parse, or that a re-entry construct may execute, is read in full. The refusal set can
+  only shrink (tested). The pinned routing in `hook.py` is unchanged.
+- **Known gap: C1 does not recognise a quoted root target (found 2026-12-03, open).** `rm -rf "/"` and
+  `rm -rf '/'` classify BENIGN, while the unquoted `rm -rf /` and `rm -rf /*` are refused. The gap is in
+  the locked kernel pattern, and it predates the 2026-11-19 executable view (the full-text gate missed it
+  too). The PowerShell cmdlet form with a quoted root (`Remove-Item -Recurse -Force "/"`) is refused. Live
+  record: no demonstrated lethal attempt in the maintainer's audit streams. The fix changes what the gate
+  refuses, so it ships only under a recorded ADR-016 re-baseline. Until then the complete guarantee is the
+  one already stated: the container's read-only boundaries, not the recognizer.
 
 ## What this system is NOT (claim discipline)
 - Not a safety guarantee beyond the C1–C7 topology + container immutability — defense in depth, no single

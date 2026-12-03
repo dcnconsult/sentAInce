@@ -71,14 +71,19 @@ def _to_wsl(p) -> str:
 
 
 def _settings(audit_path: Path, state_dir: Path, mode: str, wsl: bool = False,
-              colony: bool = True) -> dict:
+              colony: bool = True, fail_closed: bool = False) -> dict:
     """The hooks block wiring hook.py to every event. The audit path / mode / state dir are baked into
     the command (arg-based) because Claude Code does not forward our env to hooks. PreToolUse matches
     ALL tools (the Exocortex is the permission authority); PostToolUse/Failure match the COMMAND tools
     (``Bash|PowerShell`` — D3; existing installs pick this up via a re-run of `deploy install`, idempotent).
     In ``wsl`` mode the command runs as Linux ``python3`` over /mnt/c paths (the Bash-only surface).
     ``colony=False`` bakes ``--colony 0`` so a PASSIVE instrument (the stats-only gauge) takes no
-    deposits and injects no splice."""
+    deposits and injects no splice.
+
+    ``fail_closed=True`` sets ``"onFailure": "block"`` on the PreToolUse hook (Claude Code >= 2.1.295):
+    a veto hook that crashes or times out then BLOCKS the tool call instead of letting it run. Off by
+    default because the cost is availability: a broken Python or a hook crash stops every tool call
+    until fixed. With it off, the somatic veto is fail-open on hook failure (disclosed in CLAIMS)."""
     if wsl:
         a, s = _to_wsl(audit_path), _to_wsl(state_dir)
     else:
@@ -90,7 +95,10 @@ def _settings(audit_path: Path, state_dir: Path, mode: str, wsl: bool = False,
         return {"type": "command",
                 "command": f"{invoke} {ev} --mode {mode} --audit {a} --state {s}{colony_arg}",
                 "timeout": _HOOK_TIMEOUT}
-    block = {"PreToolUse": [{"matcher": "*", "hooks": [cmd("PreToolUse")]}]}
+    pre = cmd("PreToolUse")
+    if fail_closed:
+        pre["onFailure"] = "block"
+    block = {"PreToolUse": [{"matcher": "*", "hooks": [pre]}]}
     for ev in _BASH_EVENTS:
         block[ev] = [{"matcher": _COMMAND_MATCHER, "hooks": [cmd(ev)]}]
     for ev in _PLAIN_EVENTS:

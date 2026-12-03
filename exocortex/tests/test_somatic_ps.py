@@ -61,10 +61,11 @@ BENIGN = [
     "Restart-Service -Name Spooler",                 # a service, not the computer
     "git status",
 ]
-# NOTE: `Write-Output 'shutdown the meeting'` is NOT in BENIGN — the shared Bash C1 list matches
-# the bare word `shutdown` anywhere (a deliberately conservative innate scar), and classify_ps
-# falls through to it. That over-trigger is existing kernel behavior this module inherits, not
-# something the PS half should silently override; narrowing C1 is a separate, pinned decision.
+# NOTE: the shared Bash C1 list matches the bare word `shutdown` anywhere. Until 2026-12-03 the PS
+# half inherited that for quoted text too (`Write-Output 'shutdown the meeting'` was refused). The
+# live view (see MENTIONED below) now asks C1 about executable text only, the PS mirror of the Bash
+# executable view merged in 1541150. An UNQUOTED bare `shutdown` is still refused: the kernel
+# pattern itself is unchanged and stays a pinned decision.
 
 
 @pytest.mark.parametrize("cmd", LETHAL)
@@ -103,6 +104,69 @@ def test_bash_lethal_still_lethal_through_the_ps_classifier():
 def test_scar_label_is_stable_for_telemetry():
     assert S.match_scar("Remove-Item -Recurse -Force /") == "destroy/rootfs"
     assert S.match_scar("Stop-Process -Id 1") == "kill/pid1"
+
+
+# ---------------------------------------------------------------------------- the live view
+# A scar word that is only MENTIONED — a search pattern, a message, a comment — is not a command.
+MENTIONED = [
+    'Select-String -Path x.py -Pattern "Stop-Computer|Restart-Computer"',
+    "git grep -n -i -E 'powershell-ish|Stop-Computer'",
+    'git commit -m "fix: graceful shutdown on SIGTERM"',
+    "Write-Output 'shutdown the meeting'",
+    "Get-Content log.txt   # Restart-Computer was refused here",
+    "<# never run Clear-Disk #> Get-Disk",
+    "git commit -m @'\nrefuse Stop-Computer in text\n'@",
+    'Write-Host "see `"Stop-Computer`" docs"',
+    "Write-Host 'it''s not Restart-Computer'",
+]
+
+# The same words where PowerShell WILL execute them: every one must still be refused.
+STILL_LETHAL = [
+    "Get-Date; Stop-Computer",
+    "Remove-Item -Recurse -Force 'C:\\'",                 # a quoted TARGET is still a target
+    'Remove-Item -Recurse -Force "/"',
+    'Stop-Process -Name "lsass"',
+    'Invoke-Expression "Stop-Computer"',
+    "'Stop-Computer' | iex",
+    "& 'Stop-Computer'",
+    "$c = 'Restart-Computer'; & $c",
+    'cmd /c "shutdown /s /t 0"',
+    'powershell -Command "Stop-Computer -Force"',
+    "Start-Process shutdown.exe -ArgumentList '/s'",
+    'Write-Host "$(Stop-Computer)"',                      # subexpression runs inside double quotes
+    "git commit -m @\"\n$(Restart-Computer)\n\"@",
+    "schtasks /create /tn x /tr 'shutdown /s' /sc once /st 00:00",
+    "python -c \"import os; os.system('shutdown /s')\"",
+    "wsl sh -c 'reboot'",
+    "[scriptblock]::Create('Stop-Computer').Invoke()",
+    "Write-Host 'unterminated ; Stop-Computer",           # unparseable -> full text
+    "# a comment\nStop-Computer",
+]
+
+
+@pytest.mark.parametrize("cmd", MENTIONED)
+def test_a_mentioned_scar_word_is_not_vetoed(cmd):
+    assert S.is_lethal_ps(cmd) is False, cmd
+    assert S.match_scar(cmd) is None, cmd
+
+
+@pytest.mark.parametrize("cmd", STILL_LETHAL)
+def test_an_executed_scar_is_still_vetoed(cmd):
+    assert S.is_lethal_ps(cmd) is True, cmd
+
+
+def _full_text_lethal(cmd: str) -> bool:
+    """The recognizer as it was before the live view: any scar anywhere in the unwrapped text."""
+    from sentaince.organism.action_graph import Risk, classify
+    text = S.unwrap(cmd)
+    return any(p.search(text) for _, p in S.PS_SCARS) or classify(text) is Risk.LETHAL
+
+
+@pytest.mark.parametrize("cmd", LETHAL + BENIGN + MENTIONED + STILL_LETHAL)
+def test_the_live_view_can_only_shrink_the_refusal_set(cmd):
+    """Nothing the old full-text recognizer permitted may become refused."""
+    if S.is_lethal_ps(cmd):
+        assert _full_text_lethal(cmd), cmd
 
 
 def test_module_is_wired_into_the_pretooluse_gate():

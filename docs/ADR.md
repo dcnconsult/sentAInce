@@ -732,6 +732,32 @@ first to touch `hook.py` and `colony.py` together.
 
 The pin enforces the freeze forward from `8435d6c`.
 
+**Re-baseline record: `8435d6c → 85d5688` (2026-11-19, PI-approved in session, recorded in the next commit).**
+
+**What changed.** Harness-started turns are no longer goal-classes (`hook.py`, 7 lines).
+- **Cause.** Claude Code fires `UserPromptSubmit` for background-task notifications and subagent
+  hand-backs, and the payload has no source field. A capture probe on real payloads (2026-11-19) verified
+  the two text prefixes `<task-notification>` and `<agent-message from=`.
+- **Prior effect.** `handle_userpromptsubmit` classified those turns, re-rooted the trail and spliced a
+  route into them. Class `task-id#1` held 193 of 342 prompt rows in one repo since 2026-10-01.
+- **Fix.** A verified-prefix check returns before any state change and audits `reason=harness-turn`. The
+  prefix list lives in `exocortex/harness_turns.py`, outside the pin, so a newly verified prefix needs no
+  re-baseline.
+
+**Admitted per this ADR's bar:**
+- **ADR-001 unaffected.** The change can only *skip* a re-root and a splice. It never adds or moves τ.
+- **Frozen DNA untouched.** `colony.py` and `epistemic.py` are untouched.
+- The same commit moves C1 onto the executable view in the unpinned `somatic.py` (see CLAIMS).
+
+**Suites:** lock 99, exocortex 739 + 8 strict xfail, battle + cerebral + release 116, tuner 120.
+
+**Honest scope.**
+- Only two harness shapes are verified. Scheduled-task and cross-session message shapes are not yet
+  captured, so those turns still classify as before until a probe verifies their prefix.
+- **Land with a merge commit, never a rebase.** A rebase would destroy `85d5688` and turn this pin RED.
+
+The pin enforces the freeze forward from `85d5688`.
+
 **Follow-up CLOSED (2026-08-18): the tuner suite is wired into CI.** The private monorepo has no remote,
 so GitHub Actions never runs here and the public `ci.yml` cannot carry a commercial leaf — the CI is a
 versioned pre-commit hook, `exocortex/tuner/githooks/pre-commit` (COMMERCIAL_EXCLUDE), installed per

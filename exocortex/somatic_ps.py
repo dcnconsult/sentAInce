@@ -96,25 +96,151 @@ PS_SCARS: tuple[tuple[str, re.Pattern], ...] = (
 )
 
 
-# ---------------------------------------------------------------------------- API (mirrors somatic.py)
-def match_scar(command: str) -> str | None:
-    """The name of the first PS scar the (unwrapped) command matches, or None — the
-    audit/telemetry label, parity with ``somatic.sig_label``."""
-    text = unwrap(command)
+# ---------------------------------------------------------------------------- the live view
+# The scar list matches text. In live use it refused commands that only MENTION a scar word: a search
+# pattern (`Select-String -Pattern "Stop-Computer"`), a commit message in a here-string, a comment.
+# `_live_mask` marks which characters PowerShell will read as code. A scar counts only when its match
+# STARTS on a live character, i.e. the command word itself is code; its flags and targets are still
+# matched on the full text, because a quoted argument (`Remove-Item -Recurse -Force 'C:\'`) is as real
+# as a bare one. Nothing is ever added to the text, so the refusal set can only shrink.
+#
+# Dead text: single-quoted strings, double-quoted strings without `$(` (a subexpression runs inside
+# double quotes), here-strings under the same rule, `#` and `<# #>` comments.
+# The mask is ABANDONED (everything live) when the live text shows a way to execute a string — another
+# shell, `Invoke-Expression`, `Start-Process`, a call operator on a string or variable, a scheduled
+# task, an interpreter that can spawn a process — or when the text cannot be parsed.
+# Residual, disclosed: a string written to a script file that a LATER command runs is not seen.
+_PS_REENTRY = re.compile(
+    r"(?<![\w-])(?:Invoke-Expression|iex|Invoke-Command|icm|Start-Process|saps|start|Start-Job|sajb|"
+    r"Start-ThreadJob|powershell|pwsh|cmd|wsl|bash|sh|zsh|ssh|sudo|gsudo|runas|schtasks|"
+    r"Register-ScheduledTask|New-ScheduledTaskAction|Register-ScheduledJob|Invoke-WmiMethod|"
+    r"Invoke-CimMethod|wmic|mshta|rundll32|cscript|wscript|New-Service|sc|Invoke-Item|ii|"
+    r"Add-Type)(?:\.exe)?(?![\w-])"
+    r"|\[scriptblock\]|::Create\s*\(|::Start\s*\(|\.Invoke\s*\(|\.InvokeScript\s*\("
+    r"|(?<!\w)-(?:Command|EncodedCommand|enc|ec|ScriptBlock)\b",
+    re.IGNORECASE)
+# A call or dot-source operator applied to a string, a variable or an expression: `& $c`, `. "x.ps1"`.
+_PS_CALL_OP = re.compile(r"(?:^|[;|({\n=])\s*[&.]\s*['\"$(@]")
+_PS_INTERPRETER = re.compile(
+    r"(?<![\w-])(?:python[0-9.]*|py|node|deno|bun|perl|ruby|php|Rscript|lua)(?:\.exe)?(?![\w-])",
+    re.IGNORECASE)
+_PS_EXEC_PRIM = re.compile(
+    r"os\.system|subprocess|popen|os\.exec|os\.spawn|child_process|execSync|spawnSync|\bspawn\s*\(|"
+    r"\bsystem\s*\(|\bexec\s*\(|\bqx\b|Runtime\.getRuntime|ProcessBuilder|pty\.", re.IGNORECASE)
+
+
+class _Unparseable(Exception):
+    pass
+
+
+def _scan_live(text: str) -> list[bool]:
+    """True per character PowerShell reads as code. Raises ``_Unparseable`` on an unterminated string."""
+    n = len(text)
+    live = [True] * n
+
+    def kill(a: int, b: int) -> None:
+        for k in range(a, b):
+            live[k] = False
+
+    i = 0
+    while i < n:
+        c = text[i]
+        if c == "`" and i + 1 < n:                      # backtick escapes the next character
+            i += 2
+            continue
+        if c == "@" and i + 1 < n and text[i + 1] in ("'", '"'):
+            q = text[i + 1]
+            nl = text.find("\n", i + 2)
+            if nl >= 0 and not text[i + 2:nl].strip():  # a here-string opener ends its line
+                close = re.compile(r"\n[ \t]*" + re.escape(q) + "@").search(text, nl)
+                if not close:
+                    raise _Unparseable
+                if q == "'" or "$(" not in text[nl + 1:close.start()]:
+                    kill(nl + 1, close.start())
+                i = close.end()
+                continue
+        if c in ("'", '"'):
+            j = i + 1
+            while j < n:
+                if c == '"' and text[j] == "`":
+                    j += 2
+                    continue
+                if text[j] == c:
+                    if j + 1 < n and text[j + 1] == c:  # doubled quote is a literal quote
+                        j += 2
+                        continue
+                    break
+                j += 1
+            if j >= n:
+                raise _Unparseable
+            if c == "'" or "$(" not in text[i + 1:j]:
+                kill(i + 1, j)
+            i = j + 1
+            continue
+        if c == "<" and text.startswith("<#", i):
+            end = text.find("#>", i + 2)
+            if end < 0:
+                raise _Unparseable
+            kill(i, end + 2)
+            i = end + 2
+            continue
+        if c == "#" and (i == 0 or text[i - 1] in " \t\n;({|"):
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            kill(i, end)
+            i = end
+            continue
+        i += 1
+    return live
+
+
+def _live_mask(text: str) -> list[bool]:
+    """Per-character liveness, or all-live when the command could execute its own strings."""
+    try:
+        live = _scan_live(text)
+    except _Unparseable:
+        return [True] * len(text)
+    view = "".join(ch if ok else " " for ch, ok in zip(text, live))
+    if _PS_REENTRY.search(view) or _PS_CALL_OP.search(view):
+        return [True] * len(text)
+    if _PS_INTERPRETER.search(view) and _PS_EXEC_PRIM.search(text):
+        return [True] * len(text)
+    return live
+
+
+def live_view(command: str) -> str:
+    """The command with text PowerShell will not execute blanked to spaces (same length)."""
+    text = str(command or "")
+    return "".join(ch if ok else " " for ch, ok in zip(text, _live_mask(text)))
+
+
+def _live_scar(text: str) -> str | None:
+    live = _live_mask(text)
     for name, pat in PS_SCARS:
-        if pat.search(text):
-            return name
+        for m in pat.finditer(text):
+            if live[m.start()]:
+                return name
     return None
 
 
+# ---------------------------------------------------------------------------- API (mirrors somatic.py)
+def match_scar(command: str) -> str | None:
+    """The name of the first PS scar the (unwrapped) command matches as code, or None — the
+    audit/telemetry label, parity with ``somatic.sig_label``."""
+    return _live_scar(unwrap(command))
+
+
 def classify_ps(command: str) -> Risk:
-    """LETHAL iff the unwrapped command matches a PS scar — or the Bash-shaped C1 list (an
-    encoded/`wsl`-wrapped Bash lethal is still lethal). Structure only, same contract as
-    ``action_graph.classify``."""
+    """LETHAL iff the unwrapped command matches a PS scar as code — or the Bash-shaped C1 list does,
+    on both the full text and the live view (an encoded/`wsl`-wrapped Bash lethal is still lethal).
+    Structure only, same contract as ``action_graph.classify``."""
     text = unwrap(command)
-    if any(pat.search(text) for _, pat in PS_SCARS):
+    if _live_scar(text) is not None:
         return Risk.LETHAL
-    return classify_bash(text)
+    full = classify_bash(text)
+    if full is not Risk.LETHAL:
+        return full
+    return classify_bash(live_view(text))
 
 
 def is_lethal_ps(command: str) -> bool:

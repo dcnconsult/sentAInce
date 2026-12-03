@@ -7,6 +7,50 @@ Numbers are measured on this project's own hardware unless stated, and negative 
 
 ## [Unreleased]
 
+## [0.1.16] — 2026-12-03
+
+This release makes the safety gate stop refusing commands that only **mention** a dangerous word. It came
+from a census of the gate's own refusals: 90 of 94 live Bash denials, and all 7 PowerShell denials, were a
+word inside a commit message, a search pattern or a comment. None was a lethal attempt.
+
+The locked kernel is untouched: the 99-test C1–C7 lock passes as before and there is no API change. In both
+shells the refusal set can only shrink, and that is tested. The pinned hook changed by 7 lines (harness
+turns, below) under a recorded ADR-016 re-baseline. **One gap in the kernel pattern is disclosed below and
+is not fixed in this release.**
+
+### Fixed
+
+- **Bash: C1 reads the executable view of a command.** Text inside quotes or a heredoc that the shell will
+  not run no longer refuses the command (`git commit -m "halt the retry loop"` now passes).
+  - Replay over 16,492 historical commands: refusals 97 -> 25, none newly refused.
+  - A 28-form battery of wrapped lethals (shell re-entry, command substitution, interpreter spawn) is still
+    refused. Text the view cannot parse, or that a shell may re-execute, is read in full.
+- **PowerShell: the recognizer reads live text only.** A scar word inside a quoted string, a here-string or
+  a comment no longer refuses the command.
+  - Replay over 2,018 historical PowerShell calls: refusals 7 -> 0, none newly refused.
+  - A 19-form battery of executed scars (quoted targets, `Invoke-Expression`, the call operator, `cmd /c`,
+    subexpressions, script blocks) is still refused.
+- **Harness-started turns are no longer treated as goals.** Claude Code fires the prompt hook for task
+  notifications and subagent hand-backs. Such a turn now keeps the session's class, trail and attribution,
+  splices nothing, and is audited as `reason=harness-turn`. Before this, one notification-shaped class
+  was 193 of 342 prompt rows in one repository over seven weeks.
+
+### Known gap (disclosed, open)
+
+- **C1 does not recognise a quoted root target.** `rm -rf "/"` and `rm -rf '/'` classify BENIGN; the
+  unquoted forms are refused. The gap predates this release and sits in the locked kernel pattern, so the
+  fix needs a recorded re-baseline and will ship separately. No lethal attempt appears in the maintainer's
+  audit record. See `docs/CLAIMS.md`.
+
+### Added
+
+- **`deploy install --fail-closed`** (Claude Code >= 2.1.295) sets `onFailure: "block"` on the veto hook, so
+  a crashed or timed-out hook blocks the tool call. It is off by default, because a broken hook would then
+  block every tool call. The fail-open default is disclosed in `docs/CLAIMS.md`.
+- **A disposable trial container for the A4 efficacy study** (`docker/Dockerfile.a4trial`) and the study's
+  harness (`exocortex/efficacy/`). The pre-registration (`results/efficacy_a4_v1/PREREG.md`) is a **draft**:
+  nothing is frozen and no trial has been scored.
+
 ## [0.1.15] — 2026-11-14
 
 This release makes the memory readout **age-aware by default**, makes cross-repository orientation work

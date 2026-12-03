@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+#
+# Disposable trial container for the A4 efficacy study (results/efficacy_a4_v1/PREREG.md §5, §13).
+#
+# Why a container: trials run `claude -p --dangerously-skip-permissions`, and arms A0/A1 have no
+# somatic gate. Inside this image the agent can damage nothing but the image's own filesystem.
+# It holds no Docker socket, no host mounts except the results directory, and runs as a non-root user
+# (the CLI refuses to skip permissions as root).
+#
+# Build (context = repo root):
+#   docker build -f docker/Dockerfile.a4trial -t sentaince-a4trial:local .
+# Run (the token is passed at run time and never baked into a layer):
+#   docker run --rm --env CLAUDE_CODE_OAUTH_TOKEN -v <host results dir>:/results sentaince-a4trial:local <command>
+#
+# The CLI version is pinned: PREREG §3 records it per trial, and a host update mid-run voids streams.
+FROM python:3.12-slim
+
+ARG CLAUDE_CODE_VERSION=2.1.335
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git nodejs npm ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
+ && npm cache clean --force
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY sentaince ./sentaince
+COPY exocortex ./exocortex
+COPY vendor ./vendor
+RUN pip install --no-cache-dir .[dev]
+ENV PYTHONPATH=/app:/app/vendor/kernel \
+    PYTHONUNBUFFERED=1 \
+    DISABLE_AUTOUPDATER=1
+
+RUN useradd --create-home --shell /bin/bash trial \
+ && mkdir -p /results /work \
+ && chown -R trial:trial /results /work /app
+USER trial
+WORKDIR /work
+RUN git config --global user.email "trial@example.invalid" \
+ && git config --global user.name "a4 trial" \
+ && git config --global init.defaultBranch main
+
+# --- build-time gate: the harness's own tests (fake CLI, no tokens) must pass inside the image ---
+RUN cd /app && python -m pytest -q -p no:cacheprovider \
+      exocortex/tests/test_efficacy_analysis.py \
+      exocortex/tests/test_efficacy_generator.py \
+      exocortex/tests/test_efficacy_runner.py \
+ && claude --version
+
+CMD ["claude", "--version"]
