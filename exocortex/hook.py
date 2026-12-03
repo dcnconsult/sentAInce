@@ -481,6 +481,13 @@ def handle_consequence(data: dict, m: Mode, outcome: str):
 def handle_userpromptsubmit(data: dict, m: Mode):
     session = str(data.get("session_id", "session"))
     prompt = str(data.get("prompt", ""))
+    from exocortex.harness_turns import is_harness_turn
+    if is_harness_turn(prompt):
+        # A harness-started turn (task notification, subagent hand-back) is not a new goal: keep the
+        # session's class, trail and attribution surface, splice nothing, and record that it happened.
+        audit.append(audit.record(session=session, event="UserPromptSubmit", mode=m.value,
+                                   injected=False, reason="harness-turn", **_agent_fields(data)))
+        return None
     # BUG_SESSIONSTATE_RACE: hold the state lock across the turn re-seed (goal_class/trail/attribution
     # surfaces) so a straggler PostToolUse from the previous turn can't clobber the fresh segment.
     with SessionState.locked(session) as st:

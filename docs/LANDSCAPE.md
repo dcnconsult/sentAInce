@@ -1,6 +1,6 @@
 # Where this sits — the honest landscape
 
-*Last reviewed 2026-08-04.*
+*Last reviewed 2026-11-19.*
 
 If you are evaluating agent-safety tooling, you will find several categories of product that sound like
 they solve the same problem. They mostly don't — they operate at different points in the call path, and
@@ -96,8 +96,11 @@ this project is built on: our traces are **consequence-gated**, laid only by wor
 succeeded, where classical stigmergy lays them by activity. That is what should stop a flock from
 stampeding down a popular-but-wrong path.
 
-We are not aware of anyone addressing that layer with that constraint. That is the bet — and **no flock
-behavior ships today.**
+Gating memory on verified outcomes is no longer unusual. Since mid-2026, research systems and at least one
+commercial memory product admit or rank learned skills only on outcomes confirmed by a tool or an evaluation.
+What we do differently is narrower: the credit is computed locally at the host's tool-call hook, per tool
+call, from the process exit code, with no model in the credit loop, and retrieval, authority and dreams never
+earn trust. Whether that narrower form pays off is the bet, and **no flock behavior ships today.**
 
 **Status: measured, directional, not yet proven.** Our controlled A/B on earned-memory guidance:
 

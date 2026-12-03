@@ -164,14 +164,14 @@ def _purge_our_hooks(hooks: dict) -> dict:
     return cleaned
 
 
-def _install_hooks(t: Path, *, mode: str, wsl: bool, colony: bool) -> None:
+def _install_hooks(t: Path, *, mode: str, wsl: bool, colony: bool, fail_closed: bool = False) -> None:
     sp = _settings_path(t)
     d = _load_json(sp)
     bak = _state_dir(t) / "settings.local.json.bak"   # inside the gitignored state dir → invisible to the repo
     if sp.exists() and "hooks" in d and not bak.exists():
         bak.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(sp, bak)   # one-time restore point
-    ours = _settings(_audit_path(t), _state_dir(t), mode, wsl=wsl, colony=colony)["hooks"]
+    ours = _settings(_audit_path(t), _state_dir(t), mode, wsl=wsl, colony=colony, fail_closed=fail_closed)["hooks"]
     merged = _purge_our_hooks(d.get("hooks", {}))   # drop any prior exocortex entries first (idempotent)
     for event, groups in ours.items():
         merged.setdefault(event, [])
@@ -432,7 +432,7 @@ def _uninstall_skill(t: Path) -> bool:
 # ---- public ops ----
 def install(target: str, *, mode="observe", integrity="off", audit_chain=True,
             declarative="off", vault=None, ingest=None, wsl=False, colony=True,
-            provider="claude") -> dict:
+            provider="claude", fail_closed=False) -> dict:
     t = Path(target)
     if not t.is_dir():
         raise SystemExit(f"target is not a directory: {t}")
@@ -445,7 +445,7 @@ def install(target: str, *, mode="observe", integrity="off", audit_chain=True,
     _write_config(t, mode=mode, integrity=integrity, audit_chain=audit_chain,
                   declarative=declarative, vault=vault, ingest=ingest)
     if provider in ("claude", "both"):
-        _install_hooks(t, mode=mode, wsl=wsl, colony=colony)
+        _install_hooks(t, mode=mode, wsl=wsl, colony=colony, fail_closed=fail_closed)
     if provider in ("cursor", "both"):
         _install_cursor_hooks(t, mode=mode, wsl=wsl, colony=colony)
         warnings.append(".cursor/hooks.json carries machine-specific absolute paths — gitignore it unless "
@@ -542,6 +542,8 @@ def main(argv=None) -> int:
     pi.add_argument("--wsl", action="store_true")
     pi.add_argument("--no-colony", action="store_true")
     pi.add_argument("--provider", default="claude", choices=["claude", "cursor", "both"])
+    pi.add_argument("--fail-closed", action="store_true",
+                    help="Claude Code >= 2.1.295: a crashed or timed-out veto hook BLOCKS the tool call")
     pu = sub.add_parser("uninstall"); pu.add_argument("target"); pu.add_argument("--purge", action="store_true")
     ps = sub.add_parser("status"); ps.add_argument("target")
     a = ap.parse_args(argv)
@@ -549,7 +551,8 @@ def main(argv=None) -> int:
     if a.cmd == "install":
         r = install(a.target, mode=a.mode, integrity=a.integrity, audit_chain=not a.no_audit_chain,
                     declarative=a.declarative, vault=a.vault, ingest=a.ingest, wsl=a.wsl,
-                    colony=not a.no_colony, provider=a.provider)
+                    colony=not a.no_colony, provider=a.provider,
+                    fail_closed=a.fail_closed)
         print(f"installed → {r['target']} [provider={r['provider']}]\n  config: {r['config']}\n  "
               f"ignore rules: {r['ignore_added'] or 'already present (untouched)'}")
         for w in r["warnings"]:

@@ -95,7 +95,29 @@ being wrong, `(1 − 0.60)·8 = 3.2`, cleared the "just ask" threshold of 2.0. I
 push is not lethal. It paused and put a human in the loop. A command it recognizes as *lethal* never
 reaches this prompt at all, because the somatic reflex has already refused it.
 
-## What's new in 0.1.15
+## What's new in 0.1.16
+
+**The locked kernel is untouched.** 99 frozen tests, the C1–C7 lock, no API change. The pinned hook
+changed by 7 lines under a recorded re-baseline. This release makes the safety gate stop refusing commands
+that only *mention* a dangerous word. Full detail in the [changelog](CHANGELOG.md).
+
+- **🎯 The gate reads what will run, not what is written.** A census of the gate's own refusals found
+  90 of 94 live Bash denials, and all 7 PowerShell denials, on a word inside a commit message, a search
+  pattern or a comment. None was a lethal attempt.
+  - **Bash:** replay over 16,492 historical commands, refusals 97 → 25, none newly refused.
+  - **PowerShell:** replay over 2,018 historical calls, refusals 7 → 0, none newly refused.
+  - Wrapped lethals (shell re-entry, command substitution, `Invoke-Expression`, quoted targets) are still
+    refused, and the refusal set can only shrink. Both are tested.
+- **⚠️ One gap is disclosed and open.** The kernel pattern does not recognise a *quoted* root target
+  (`rm -rf "/"`). It predates this release and will be fixed under a recorded re-baseline. See
+  [`docs/CLAIMS.md`](docs/CLAIMS.md).
+- **🔔 Harness-started turns are not goals.** Task notifications and subagent hand-backs no longer open a
+  new task class or splice memory.
+- **🔒 `deploy install --fail-closed`** makes a crashed veto hook block the call. Off by default.
+- **🧪 The A4 efficacy study's harness and trial container** are in the tree. Its pre-registration is a
+  draft, and nothing has been scored.
+
+## What was new in 0.1.15
 
 **The kernel is untouched.** 99 frozen tests, the C1–C7 lock, no API change, and the pinned hook is
 byte-identical. This release makes the memory readout age-aware by default, fixes orientation across
