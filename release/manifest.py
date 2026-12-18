@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import re
 
-# ---- the open community core (Apache-2.0) — the whole local BODY -------------------------------------
+# ---- the open community core (BSD-3-Clause-Clear) — the whole local BODY ------------------------------
 PUBLIC_INCLUDE = [
-    # the immune kernel + the C1–C7 evidence lock (never paywalled; defensively patented, freely granted)
+    # the immune kernel + the C1–C7 evidence lock (copyright license only, ADR-026)
     "sentaince/", "vendor/kernel/", "experiments/", "tests/",
     # the exocortex host: hooks, colony, audit, MCP memory server, deploy, integrity, gauges, testbed
     "exocortex/",                    # minus exocortex/tuner/ (commercial) — see COMMERCIAL_EXCLUDE
@@ -37,7 +37,7 @@ PUBLIC_INCLUDE = [
 # ---- the paid tier — held OUT of the public tree even though under a public parent -------------------
 # The Tuner is a clean leaf (nothing in the free body imports it): the deterministic policy table (the
 # honest moat), the emulator, the client, and the client↔Tuner protocol. A monetized method lives here,
-# outside Apache-2.0's patent grant. Future actuator (S3) / Consolidator daemon / cross-repo Alliance
+# outside the public tree. Future actuator (S3) / Consolidator daemon / cross-repo Alliance
 # analytics land here too as they are built.
 COMMERCIAL_EXCLUDE = [
     "exocortex/tuner/",

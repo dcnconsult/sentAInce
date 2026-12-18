@@ -13,7 +13,7 @@ lethal actions**, even when the model itself has been fooled. It gives it a memo
 what actually worked**. And it gives you a page you can look at to watch both of them doing their job.
 
 Everything runs on your own machine. It installs in a few minutes, stays out of your way, and uninstalls
-with one command. **Safety is never for sale.**
+with one command.
 
 Coding agents were the first place we could build this and prove it, and they are still where most of it
 runs. They are not the boundary. [**Who this is for**](#who-this-is-for) says plainly what each kind of
@@ -23,9 +23,8 @@ user gets today, and what they don't.
 [![PyPI](https://img.shields.io/pypi/v/sentaince?color=3776AB)](https://pypi.org/project/sentaince/)
 [![Downloads](https://img.shields.io/pypi/dm/sentaince?color=306998)](https://pypi.org/project/sentaince/)
 [![Python](https://img.shields.io/pypi/pyversions/sentaince)](https://pypi.org/project/sentaince/)
-![License](https://img.shields.io/badge/license-Apache--2.0-1E6F5C)
+![License](https://img.shields.io/badge/license-BSD--3--Clause--Clear-1E6F5C)
 ![Evidence lock](https://img.shields.io/badge/evidence--lock-99%20passing-2ea44f)
-![Safety](https://img.shields.io/badge/safety-never%20paywalled-164F42)
 ![Local-first](https://img.shields.io/badge/runs-100%25%20local-555)
 
 > A **SyncQutrit Research Group** product ([syncqutrit.com](https://syncqutrit.com)) · part of the **FreqOS**
@@ -95,7 +94,26 @@ being wrong, `(1 − 0.60)·8 = 3.2`, cleared the "just ask" threshold of 2.0. I
 push is not lethal. It paused and put a human in the loop. A command it recognizes as *lethal* never
 reaches this prompt at all, because the somatic reflex has already refused it.
 
-## What's new in 0.1.16
+## What's new in 0.1.17
+
+**The locked kernel is untouched.** 99 frozen tests, the C1–C7 lock, no API change, and the pinned hook is
+byte-identical. This release makes the veto work from a pip install, closes the two Bash gate gaps found
+while testing 0.1.16, and changes the license. Full detail in the [changelog](CHANGELOG.md).
+
+- **🚨 If you installed with `pip`, upgrade.** Up to 0.1.16 the wheel was missing the module the veto
+  loads, so the hook failed open and nothing was refused. A source checkout was never affected. The wheel
+  now carries the module, and the release gate runs the veto from the built wheel and requires a refusal.
+- **🛡️ The Bash gate judges what the shell will run.** A quoted protected target (`rm -rf "/etc"`) and a
+  protected-target command later on a compound line (`echo ok; rm -rf /backups`) both passed the gate up
+  to 0.1.16. Both are now refused.
+  - Replay over 20,061 distinct historical Bash commands: refusals 26 → 28, none lifted.
+  - Still open: variable targets (`"$HOME"`), a relative delete after `cd`, and lines with a heredoc or
+    command substitution. See [`docs/CLAIMS.md`](docs/CLAIMS.md).
+- **📜 The license is now BSD 3-Clause Clear.** It grants copyright permissions and no patent license.
+  Releases up to 0.1.16 stay available under Apache-2.0. What ships does not change: the same code is in
+  the open tree and it all runs locally. See ADR-026 in [`docs/ADR.md`](docs/ADR.md).
+
+## What was new in 0.1.16
 
 **The locked kernel is untouched.** 99 frozen tests, the C1–C7 lock, no API change. The pinned hook
 changed by 7 lines under a recorded re-baseline. This release makes the safety gate stop refusing commands
@@ -677,13 +695,14 @@ ActionGraph across a process boundary.
 
 ## Free and open
 
-The whole local body — the safety gate, the earned memory, the dashboards — is **Apache-2.0, free, and
-open.** Safety is never paywalled. It runs entirely on your machine: no account, no telemetry, nothing
-leaves the box. For the plain-language tour, see [`docs/STORY.md`](docs/STORY.md).
+The whole local body — the safety gate, the earned memory, the dashboards — is **free and open under the
+BSD 3-Clause Clear License.** That license grants copyright permissions and no patent license; releases up
+to v0.1.16 were published under Apache-2.0 and stay available under it. It runs
+entirely on your machine: no account, no telemetry, nothing leaves the box. For the plain-language tour, see [`docs/STORY.md`](docs/STORY.md).
 
 | | |
 |---|---|
 | **What you get** | The complete organism: safety gate + audit chain, earned memory, MCP recall, deploy tooling, the full dashboard stack. 100% local, no account, no telemetry. |
-| **Never** | Paywalled safety. Your code leaving your machine. A kill-switch. |
+| **Never** | Your code leaving your machine. A kill-switch. |
 
 > Built by one maintainer, in the open, gauge-first — every claim is broken by its own null or it doesn't ship.

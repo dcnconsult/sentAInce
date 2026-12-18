@@ -1,6 +1,6 @@
 {
   "digest_format": "git-index-blob-v1",
-  "file_count": 414,
+  "file_count": 415,
   "gates": [
     {
       "name": "patent_filed",
@@ -35,8 +35,8 @@
       "ok": true
     }
   ],
-  "generated_utc": "2026-12-03T16:47:16+00:00",
-  "projection_digest": "24ab0a12f9f70cda967f1d140622ff320e91aa895beec09a7eb9ef6ccc6b0340",
-  "release_version": "0.1.16",
+  "generated_utc": "2026-12-18T00:20:56+00:00",
+  "projection_digest": "aecdca5fbdebb4a50a4ee83a61722df78e679b2bf635a49a6bd28f35e1d68001",
+  "release_version": "0.1.17",
   "schema": 1
 }

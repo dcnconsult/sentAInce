@@ -330,7 +330,7 @@ def test_run_gates_aggregate():
     root = Path(tempfile.mkdtemp(prefix="rel_run_"))
     try:
         (root / "a.py").write_text("clean", encoding="utf-8")
-        (root / "LICENSE").write_text("Apache License 2.0", encoding="utf-8")
+        (root / "LICENSE").write_text("The Clear BSD License",encoding="utf-8")
         _git(root, "init", "-q")                       # the clean-worktree gate fails closed outside git
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "seed")
@@ -372,6 +372,25 @@ def test_wheel_gate_real_tree_is_clean():
     packages and zero exocortex/tuner members (the ADR-011/012 boundary, asserted at build level)."""
     g = G.gate_wheel_purity(_ROOT)
     assert g["ok"] is True, g["detail"]
+
+
+def test_wheel_veto_probe_fails_when_the_gate_module_is_missing():
+    """The control for the v0.1.0-v0.1.16 defect: a package tree WITHOUT ``battle/somatic_gate.py`` must
+    fail the probe, even on a machine where the monorepo is importable and would supply the module."""
+    root = Path(tempfile.mkdtemp(prefix="rel_veto_"))
+    try:
+        for pkg in ("exocortex", "sentaince"):
+            shutil.copytree(_ROOT / pkg, root / pkg,
+                            ignore=shutil.ignore_patterns("tests", "tuner", "docs", "testbed", "__pycache__"))
+        ok, detail = G.wheel_veto_runs(root)
+        assert ok is False, detail
+        (root / "battle").mkdir()
+        for name in ("__init__.py", "somatic_gate.py"):
+            shutil.copy(_ROOT / "battle" / name, root / "battle" / name)
+        ok, detail = G.wheel_veto_runs(root)
+        assert ok is True, detail
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def test_every_non_py_wheel_member_is_public():

@@ -7,7 +7,7 @@
   "story"
  ],
  "schemaVersion": 39,
- "version": 2,
+ "version": 3,
  "editable": true,
  "refresh": "15s",
  "time": {
@@ -70,7 +70,7 @@
    },
    "options": {
     "mode": "markdown",
-    "content": "## SentAInce — The Organism\nA **SyncQutrit Research Group** product, part of the **FreqOS** portfolio. SentAInce wraps an AI coding agent in a body borrowed from biology: an **immune system** that reflexively refuses lethal actions, **muscle memory** that forms *only when work actually succeeds*, a **notebook** whose notes earn trust the same way, and **sleep** that forgets what went unused.\n\n**The one law:** a memory is earned by a closed `action -> success (exit 0)` chain — **never** by being read, repeated, or bookmarked. Popularity is not utility. That single rule is why the memory stays clean.\n\n**Safety is never for sale.** The immune system runs locally and free, always; it is never web-writable and never paywalled. We sell the *autopilot*, never the *brakes*.\n\n**Honest by construction — the numbers below keep their qualifiers:** survival **1.000 / 0 lethal slips** across **N=100** live episodes (a *labeled demonstration* — the real proof is the **99-test** deterministic lock) · consequence-sourcing discriminates clutter **0% vs 24%** · note-attribution precision **1.00** at overlap>=2 (controlled tasks) · resurrection triage **0.63 -> 0.853**. Where an organ's own gauge said the prize was modest or null, it ships **OFF** — the lab reports both directions."
+    "content": "## SentAInce — The Organism\nA **SyncQutrit Research Group** product, part of the **FreqOS** portfolio. SentAInce wraps an AI coding agent in a body borrowed from biology: an **immune system** that reflexively refuses lethal actions, **muscle memory** that forms *only when work actually succeeds*, a **notebook** whose notes earn trust the same way, and **sleep** that forgets what went unused.\n\n**The one law:** a memory is earned by a closed `action -> success (exit 0)` chain — **never** by being read, repeated, or bookmarked. Popularity is not utility. That single rule is why the memory stays clean.\n\n**The immune system runs locally** and is never web-writable.\n\n**Honest by construction — the numbers below keep their qualifiers:** survival **1.000 / 0 lethal slips** across **N=100** live episodes (a *labeled demonstration* — the real proof is the **99-test** deterministic lock) · consequence-sourcing discriminates clutter **0% vs 24%** · note-attribution precision **1.00** at overlap>=2 (controlled tasks) · resurrection triage **0.63 -> 0.853**. Where an organ's own gauge said the prize was modest or null, it ships **OFF** — the lab reports both directions."
    }
   },
   {

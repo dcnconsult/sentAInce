@@ -2,7 +2,7 @@
 
 **The human-AI interface layer.** A safety reflex and an honest memory for the AI you already use,
 whether you point it at code, research, writing, your own notes, or a fleet of agents. **A free,
-open-source community project**: Apache-2.0, local-first, and safety is never paywalled.
+open-source community project**: BSD 3-Clause Clear and local-first.
 
 Technically: a Sovereign Cognitive Entity that demotes the LLM to a stateless "prefrontal cortex" and
 moves safety, memory, and alignment off the model's weights into the deterministic physics of a substrate

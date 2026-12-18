@@ -1,7 +1,7 @@
 # Contributing to SentAInce / FreqOS
 
-Thanks for your interest. This is **a free, open-source community project**: Apache-2.0, local-first, and
-the safety floor is never paywalled. It also has an unusual discipline: it is an **evidence-locked
+Thanks for your interest. This is **a free, open-source community project**: BSD 3-Clause Clear and local-first.
+It also has an unusual discipline: it is an **evidence-locked
 organism**, and the rules below exist to keep the evidence honest, not to keep people out.
 
 **You do not have to write code to contribute here.** The most valuable thing anyone can send us is a
@@ -79,7 +79,7 @@ shipped. Agent and human PRs follow the same rules; the mechanics differ in one 
   packages and lazy-imported.
 - Style: match the surrounding code. Long-form docstrings that say *why*, module-level constants for
   genome values, tests as executable specs.
-- License: Apache-2.0 (see `LICENSE`/`NOTICE`). By contributing you agree your contribution is licensed
+- License: BSD 3-Clause Clear (see `LICENSE`/`NOTICE`). By contributing you agree your contribution is licensed
   under the same terms.
 - Architecture questions: `docs/ADR.md` (the architecture decision records) and `docs/CLAIMS.md` (the binding evidence
   ledger, and nothing may claim past it) are the ground truth.

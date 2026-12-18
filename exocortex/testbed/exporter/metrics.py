@@ -1058,8 +1058,8 @@ CONTROL_HTML = """<!doctype html><html lang=en><head><meta charset=utf-8>
 </header>
 <div class=wrap>
  <p class=muted>The <span class=lock>🛡️ immune system</span> (<span class=lock>integrity</span>,
-  <span class=lock>somatic_gate</span>, the audit chain) is shown 🔒 read-only and is <b>never web-writable</b> —
-  safety is never for sale. Changes write <code>exocortex_config.json</code> and take effect on the repo's next
+  <span class=lock>somatic_gate</span>, the audit chain) is shown 🔒 read-only and is <b>never web-writable</b>.
+  Changes write <code>exocortex_config.json</code> and take effect on the repo's next
   action.</p>
  <div id=repos>loading…</div>
  <div id=estate class=repo style="display:none">

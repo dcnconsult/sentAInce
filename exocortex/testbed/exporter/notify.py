@@ -1,6 +1,6 @@
 """Local alerts — the organism taps you on the shoulder, from YOUR machine (nothing routes through us).
 
-FREE tier engine + safety detectors (safety is never paywalled): a lethal action refused, the metabolic
+FREE tier engine + safety detectors: a lethal action refused, the metabolic
 tier entering HYPOXIA, the audit hash-chain breaking. Paid insight detectors (wiki credit decay, open
 tuner-change regression, intent transitions) live in ``exocortex.tuner.alert_rules`` and are lazy-imported
 IF PRESENT — in the public tree that module simply does not exist, so the engine runs safety-only.
