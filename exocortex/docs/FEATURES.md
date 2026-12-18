@@ -123,8 +123,8 @@ What the system does today, with the verified evidence behind each. Honest statu
   table, estate totals, 6h top movers, the verdict board. A contract test renders the REAL exporter over
   a frozen fixture and asserts every panel expression targets an emitted metric.
 - **Local alerts engine** **[shipped]** — `testbed/exporter/notify.py` (stdlib): detectors are pure folds
-  `(prev_state, observation) → (alerts, new_state)` so the backtest IS the live behavior. Free safety
-  detectors (never paywalled): lethal-refusal increments, HYPOXIA entry (edge, not level — anti-nag),
+  `(prev_state, observation) → (alerts, new_state)` so the backtest IS the live behavior. Safety
+  detectors: lethal-refusal increments, HYPOXIA entry (edge, not level — anti-nag),
   audit-chain break. Sinks: self-hosted webhook + best-effort desktop toast; per-fingerprint cooldown.
   Commercial insight rules lazy-load only where the tuner leaf exists.
 

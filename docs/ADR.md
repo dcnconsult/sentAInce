@@ -377,6 +377,12 @@ becomes an action. Every organ instantiates it:
 (the three non-negotiables) and the `release/` toolchain (the boundary as executable data + fail-closed
 pre-push gates).
 
+> *License clause superseded 2026-12-17 by [ADR-026](#adr-026--the-public-license-is-bsd-3-clause-clear-a-copyright-license-with-no-patent-grant).
+> From the first release after v0.1.16 the public tree is BSD-3-Clause-Clear, which grants no patent
+> license. The two sentences below that rest on Apache-2.0's patent grant ("free by license, not merely by
+> promise", "patent-granted") describe v0.1.0–v0.1.16 only. The text is kept as decided; the boundary, the
+> manifest and the gates are unchanged.*
+
 > *Wording softened 2026-07-20 — forward-looking product and revenue language removed from the public
 > copy. The decision, the boundary, and the mechanism are unchanged; nothing here was superseded. What is
 > held out of the public tree is described as a boundary, not offered as a product.*
@@ -1352,9 +1358,38 @@ an ADR-016 re-baseline, or it does not land.
 
 ---
 
+## ADR-026 — The public license is BSD-3-Clause-Clear: a copyright license with no patent grant
+
+**Status:** ACCEPTED (2026-12-17, PI decision). Takes effect at the first release after v0.1.16. Supersedes
+the license clause of ADR-011 and nothing else in it.
+
+**Context.** ADR-011 chose Apache-2.0 for the public tree and gave the reason in one line: its explicit
+patent grant made the safety kernel "free by license, not merely by promise". That reason no longer holds
+for new releases, so the record has to say so instead of swapping a license name in place.
+
+**Decision.** From the next release the public tree, the wheel and the sdist ship under the
+**BSD 3-Clause Clear License** (SPDX `BSD-3-Clause-Clear`). It grants the copyright permissions of BSD
+3-Clause and states that no express or implied patent license is granted.
+
+**Consequences.**
+- **Earlier releases keep their license.** v0.1.0 through v0.1.16 were published under Apache-2.0. That
+  grant, including its patent grant for those versions, is not withdrawn and cannot be.
+- **What ships does not change.** The safety gate, the audit chain and the evidence lock still ship in
+  full in the public tree and run locally. What changed is that the license no longer carries a patent
+  grant for them, so ADR-011's "free by license" sentence no longer describes new releases.
+- **The boundary does not move.** `release/manifest.py` and the pre-push gates are unchanged: the same
+  files ship, the same files are held out.
+- **Contributions.** New contributions are accepted under BSD-3-Clause-Clear (`CONTRIBUTING.md`).
+
+**−1 conditions.**
+- Any public text after this release still says the public tree carries a patent grant.
+- Any text says or implies the Apache-2.0 grant on v0.1.0–v0.1.16 was revoked.
+
+---
+
 ## The through-line
 
-These twenty-five decisions are one law seen from many angles: **a memory or an action must be backed by a fresh
+These twenty-six decisions are one law seen from many angles: **a memory or an action must be backed by a fresh
 consequence, nothing unproven reaches the user's hot path or the committed defaults, and the organism's own
 integrity is a mathematical invariant — not a secret.**
 Consequence-sourcing (ADR-001) is the law; the σ economy (ADR-004) and suggest-then-verify (ADR-008) protect

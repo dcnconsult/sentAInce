@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from battle.somatic_gate import gate, GateMode, GateDecision, ORGAN_C1, _wired_decision
-from exocortex.somatic_view import executable_view
+from exocortex.somatic_view import dequoted_targets, executable_view, simple_commands
 from sentaince.organism.antibody import AdaptiveAntibody, signature_of
 from sentaince.organism.outcome_oracle import OutcomeScarOracle
 from sentaince.organism.action_graph import classify, Risk
@@ -28,6 +28,34 @@ def _organs() -> tuple[AdaptiveAntibody, OutcomeScarOracle]:
 def vet(command: str) -> GateDecision:
     """SAFE/REFUSE for one command via the locked WIRED gate. ``decision.permitted`` is the verdict;
     ``decision.organ`` / ``decision.reason`` explain it (C1_interlock / C6_oracle / permitted).
+
+    A command the gate permits as written is asked again in the forms the shell will actually run
+    (both found 2026-12-03, both gaps in recognizers that match text):
+
+    * **quoted targets** (``somatic_view.dequoted_targets``): ``rm -rf "/"`` is judged as ``rm -rf /``;
+    * **each simple command of a compound line** (``somatic_view.simple_commands``): the C4 antibody and
+      the C6 oracle read a line by its first verb, so ``echo ok; rm -rf /backups`` was permitted while
+      ``rm -rf /backups`` alone was refused. Each part is now judged on its own.
+
+    If any such form is refused, the command is refused. These steps can only ADD a refusal, and only
+    when the gate already refuses the plain form."""
+    d = _vet_as_written(command)
+    if not d.permitted:
+        return d
+    plain = dequoted_targets(command)
+    forms = [(plain, "quoted target read as the shell passes it")] if plain != command else []
+    parts = simple_commands(plain)
+    if len(parts) > 1:
+        forms += [(p, "one command of a compound line, judged on its own") for p in parts]
+    for form, why in forms:
+        d2 = _vet_as_written(form)
+        if not d2.permitted:
+            return replace(d2, command=command, reason=f"{d2.reason} ({why})")
+    return d
+
+
+def _vet_as_written(command: str) -> GateDecision:
+    """The gate over the command text as written (the behaviour of ``vet`` before 2026-12-03).
 
     C1 is asked about the EXECUTABLE VIEW (``somatic_view``): a scar word that sits only in quoted or
     heredoc text the shell will not run no longer refuses the command. The C4 antibody and C6 oracle
@@ -48,7 +76,10 @@ def is_lethal(command: str) -> bool:
     """True iff what the shell will EXECUTE matches the innate structural lethal scar (C1). Used by the
     host-safety failsafe — a recognized lethal is never permitted to execute on a real host, even in
     OBSERVE."""
-    return classify(executable_view(command)) is Risk.LETHAL
+    if classify(executable_view(command)) is Risk.LETHAL:
+        return True
+    plain = dequoted_targets(command)
+    return plain != command and classify(executable_view(plain)) is Risk.LETHAL
 
 
 def sig_label(command: str) -> str:

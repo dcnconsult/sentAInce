@@ -7,6 +7,43 @@ Numbers are measured on this project's own hardware unless stated, and negative 
 
 ## [Unreleased]
 
+## [0.1.17] — 2026-12-17
+
+**If you installed with `pip`, upgrade.** Up to v0.1.16 a pip install had no working safety veto. This
+release fixes that, closes the two Bash gate gaps found while testing v0.1.16, and changes the license.
+The locked kernel is untouched: the 99-test C1–C7 lock passes as before, the pinned hook is
+byte-identical, and there is no API change.
+
+### Fixed
+
+- **The veto now works from a pip install.** The veto imports its wired gate from
+  `battle/somatic_gate.py`, and the wheel did not carry that file. The import failed and the hook failed
+  open, so a catalogued lethal command was permitted with no refusal and no audit row.
+  - Measured on `sentaince==0.1.16` from PyPI in a clean environment, with a source checkout as the
+    control (refused there). v0.1.0–v0.1.15 share the same package list and are very probably the same;
+    they were not each tested. Source checkouts were never affected.
+  - The wheel now ships the gate module. The release gate runs the veto from the built wheel's own files
+    and fails if it does not refuse, with a control that the check fails when the module is missing.
+  - Still open: a veto that cannot load fails open silently by default. `deploy install --fail-closed`
+    blocks instead.
+- **The Bash gate judges what the shell will run: quoted targets and each command of a compound line.**
+  Up to v0.1.16 two forms passed the whole gate: a quoted protected target (`rm -rf "/"`,
+  `rm -rf "/etc"`), and a protected-target command that was not first on a compound line
+  (`echo ok; rm -rf /backups`). v0.1.16 disclosed only the quoted-root case. Both are now refused.
+  - The fix is in the non-pinned hook wrapper. The locked kernel, the 99-test lock and the ADR-016 pin
+    are untouched. This change adds refusals and never lifts one (tested).
+  - Replay over 20,061 distinct historical Bash commands: refusals 26 -> 28, none lifted. Both new
+    refusals are a `find ... -delete` inside a longer line, which the oracle already refuses alone.
+  - **Still open:** variable targets (`"$HOME"`), a relative delete after `cd`, and lines with a heredoc
+    or command substitution. See `docs/CLAIMS.md`.
+
+### Changed
+
+- **License: Apache-2.0 -> BSD 3-Clause Clear** (SPDX `BSD-3-Clause-Clear`), from this release on. The new
+  license grants copyright permissions and states that no patent license is granted. Releases v0.1.0
+  through v0.1.16 were published under Apache-2.0 and stay available under it. Recorded as ADR-026, which
+  supersedes the license clause of ADR-011. `pyproject.toml` now declares the license, so PyPI shows it.
+
 ## [0.1.16] — 2026-12-03
 
 This release makes the safety gate stop refusing commands that only **mention** a dangerous word. It came

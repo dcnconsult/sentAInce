@@ -82,13 +82,10 @@ history and trends the body page doesn't keep:
   query language, convergence per class, the segment-length heatmap. This is what an operator tunes
   against.
 
-## Why "safety is never for sale"
+## Where the protection runs
 
-The immune system, the metabolic governor, and the DNA check all run **locally and free, always**. They
-are never put behind a paywall and never reachable from the web. What SentAInce sells, within the FreqOS
-portfolio, is the *tuning and management* layer: the autopilot, never the *protection*. In a market that
-overclaims safety, the vendor who refuses to charge for it is the one worth trusting. That is both the
-ethic and the moat.
+The immune system, the metabolic governor, and the DNA check all run **locally**, from code in the open
+tree, and are never reachable from the web.
 
 ## Where this grows: the vision, with its gates showing
 

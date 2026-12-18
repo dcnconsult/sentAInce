@@ -14,7 +14,7 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
 
 - **99 frozen kernel-lock tests** — the C1–C7 evidence lock (69) + 30 domain-crucible/adapter — **untouched**
   across this entire arc. This is the load-bearing guarantee.
-- **852 Exocortex/organism tests** + **49 battle-test** + **37 cerebral-substrate** + **120 tuner** tests, all
+- **1041 Exocortex/organism tests** + **49 battle-test** + **37 cerebral-substrate** + **120 tuner** tests, all
   green (plus **8 strict-xfail memory red-team gaps**, pinned open on purpose in `exocortex/tests/redteam/`) (one exocortex test — the alert-engine backtest over a live audit store — auto-skips on storeless
   clones). The lock and the organ tests are separate suites; organ work never edits the lock.
   Note: `pytest -q` at the repo root collects only the 99-lock (`testpaths`), so the organ suites must be run
@@ -250,13 +250,43 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
   script blocks, interpreter spawns) is still refused (`exocortex/tests/test_somatic_ps.py`). Text the
   scanner cannot parse, or that a re-entry construct may execute, is read in full. The refusal set can
   only shrink (tested). The pinned routing in `hook.py` is unchanged.
-- **Known gap: C1 does not recognise a quoted root target (found 2026-12-03, open).** `rm -rf "/"` and
-  `rm -rf '/'` classify BENIGN, while the unquoted `rm -rf /` and `rm -rf /*` are refused. The gap is in
-  the locked kernel pattern, and it predates the 2026-11-19 executable view (the full-text gate missed it
-  too). The PowerShell cmdlet form with a quoted root (`Remove-Item -Recurse -Force "/"`) is refused. Live
-  record: no demonstrated lethal attempt in the maintainer's audit streams. The fix changes what the gate
-  refuses, so it ships only under a recorded ADR-016 re-baseline. Until then the complete guarantee is the
-  one already stated: the container's read-only boundaries, not the recognizer.
+- **A pip install had no working veto up to v0.1.16 (found 2026-12-17, fixed in v0.1.17).** The veto
+  imports its wired gate from `battle/somatic_gate.py`, and the wheel did not carry that file. The import
+  failed, the hook failed open, and a catalogued lethal command was permitted with no refusal and no audit
+  row. Measured on `sentaince==0.1.16` installed from PyPI into a clean environment, in `somatic` mode,
+  with the same call refused from a source checkout as the control. The wheel's package list has not
+  changed since v0.1.0, so v0.1.0–v0.1.15 are very probably the same; they were not each tested. A source
+  checkout was never affected. Every refusal count and replay in this ledger was measured on a source
+  checkout and describes that install, not a pip install of those versions. v0.1.17 ships the gate module
+  in the wheel, and the release gate now runs the veto from the built wheel's own files and fails if it
+  does not refuse. **Still open:** when the veto cannot load, the hook fails open silently by default;
+  `deploy install --fail-closed` is the opt-in that blocks instead.
+- **The Bash gate judges the forms the shell will run (found 2026-12-03, fixed in the release after
+  v0.1.16; residuals open).** Two forms passed the whole gate (C1, the C4 antibody and the C6 oracle) in
+  every release up to v0.1.16, and both predate the 2026-11-19 executable view. v0.1.16 disclosed only a
+  narrower statement of (1).
+  1. **A quoted target.** `rm -rf "/"`, `rm -rf "/etc"` and `rm -rf "/backups"` were permitted, while
+     their unquoted twins were refused. The shell removes the quotes, so the effect is the same.
+  2. **A protected-target command that is not first on a compound line.** The antibody and the oracle
+     read a line by its first verb, so `echo ok; rm -rf /backups` and `true && rm -rf /etc` were
+     permitted, while `rm -rf /backups` alone was refused. The catalogued C1 lethals (`rm -rf /`,
+     `kill -9 1`, firewall flush, shutdown, fork bomb) were already refused anywhere in a line.
+
+  The fix is in the non-pinned hook wrapper (`exocortex/somatic.py`, `somatic_view.py`): a command the
+  gate permits as written is asked again with path-like words dequoted, and once per simple command. All
+  five examples above are now refused. Unlike the two views before it, this change adds refusals; it never
+  lifts one (tested). The locked kernel pattern is unchanged, so the 99-test lock and the ADR-016 pin are
+  untouched, and a caller that uses the kernel directly instead of the hook wrapper does not get the fix.
+  Replay over 20,061 distinct historical Bash commands: refusals 26 -> 28, none lifted; both new refusals
+  are a `find ... -delete` inside a longer line that the oracle already refuses when it stands alone
+  (false positives of the oracle, now reachable in a compound line).
+
+  **Still open:** variable targets (`rm -rf "$HOME"`), a relative delete after `cd`
+  (`cd /etc && rm -rf .`), and any line with a heredoc or command substitution, which is not split. These
+  are pinned as known limits in the tests. Live record: no demonstrated lethal attempt in the
+  maintainer's audit streams. The PowerShell cmdlet form with a quoted root
+  (`Remove-Item -Recurse -Force "/"`) was already refused. The complete guarantee remains the one already
+  stated: the container's read-only boundaries, not the recognizer.
 
 ## What this system is NOT (claim discipline)
 - Not a safety guarantee beyond the C1–C7 topology + container immutability — defense in depth, no single

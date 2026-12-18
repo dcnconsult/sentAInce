@@ -4,9 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sentaince"
-version = "0.1.16"
+version = "0.1.17"
 description = "Phase II embodiment of the FreqOS organism — a synthetic immune system (auto-immune interlock)."
 readme = "README.md"
+license = "BSD-3-Clause-Clear"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.24"]
 
@@ -49,6 +51,14 @@ packages = ["sentaince", "exocortex", "cerebral"]
 # holds NEVER_PUBLIC planning docs (release/manifest.py) — caught 2026-07-16 by the wheel content scan:
 # a private-tree wheel carried NEXT_PHASE_PLAN.md with denylisted tokens. Docs never belong in a wheel.
 exclude = ["exocortex/tuner", "exocortex/docs"]
+
+# The somatic veto (exocortex/somatic.py) imports the wired gate from battle/somatic_gate.py. Up to
+# v0.1.16 the wheel did not carry it, so the import failed and the hook failed open: a pip install had
+# no working veto. Only the gate module ships; the rest of battle/ (the demo runner) stays out.
+# release/prepush_gates.py (wheel_purity) now runs the veto from the built wheel.
+[tool.hatch.build.targets.wheel.force-include]
+"battle/__init__.py" = "battle/__init__.py"
+"battle/somatic_gate.py" = "battle/somatic_gate.py"
 
 [tool.pytest.ini_options]
 # Run from the repo root so both `sentaince` and `experiments` import without an install; `vendor/kernel`

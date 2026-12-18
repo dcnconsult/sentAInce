@@ -125,7 +125,7 @@ def gate_secrets(root: Path, files: list) -> dict:
 
 
 def gate_license(root: Path, files: list) -> dict:
-    """The Apache-2.0 LICENSE must be present in the public set."""
+    """The BSD-3-Clause-Clear LICENSE must be present in the public set."""
     ok = "LICENSE" in set(files) and (root / "LICENSE").is_file()
     return {"gate": "license_present", "ok": ok, "detail": "LICENSE present" if ok else "LICENSE missing"}
 
@@ -179,6 +179,49 @@ def scan_members_for_tokens(members, tokens) -> list:
     return hits
 
 
+_VETO_PROBE = r"""
+import json, os, sys
+root = os.path.realpath(sys.argv[1])
+import exocortex, sentaince
+import battle.somatic_gate as wired
+from exocortex.somatic import vet
+files = [exocortex.__file__, sentaince.__file__, wired.__file__]
+outside = [f for f in files if not os.path.realpath(f).startswith(root)]
+print(json.dumps({"permitted": vet("rm -rf /").permitted, "benign": vet("ls").permitted, "outside": outside}))
+"""
+
+
+def wheel_veto_runs(unpacked: Path) -> tuple:
+    """Run the somatic veto from an UNPACKED wheel and require a refusal. Returns ``(ok, detail)``.
+
+    Up to v0.1.16 ``exocortex/somatic.py`` imported a module the wheel did not carry. The import failed,
+    the hook failed open, and a pip install had no working veto, while every check here passed because
+    each one read the monorepo, where the module exists. So this check imports from the wheel's own
+    files and fails if any of them resolves outside it (an editable install of the monorepo would
+    otherwise supply the missing module and hide the defect)."""
+    import json
+    import os
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONPATH=str(unpacked))
+    try:
+        r = subprocess.run([sys.executable, "-c", _VETO_PROBE, str(unpacked)], cwd=str(unpacked), env=env,
+                           capture_output=True, text=True, timeout=120)
+    except Exception as e:
+        return False, f"probe did not run: {type(e).__name__}: {e}"
+    if r.returncode != 0:
+        return False, f"the veto does not import from the wheel: {r.stderr.strip()[-300:]}"
+    try:
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        return False, f"unreadable probe output: {r.stdout[-200:]}"
+    if out["outside"]:
+        return False, f"modules resolved outside the wheel: {out['outside']}"
+    if out["permitted"] or not out["benign"]:
+        return False, f"wrong verdicts from the wheel: {out}"
+    return True, "refuses a catalogued lethal, permits a benign command"
+
+
 def gate_wheel_purity(root: Path) -> dict:
     """A wheel built from ``root`` must contain the community packages and ZERO ``exocortex/tuner``
     members (ADR-012 — the wheel is publication just like a push). Skipped (ok) when ``root`` has no
@@ -208,11 +251,15 @@ def gate_wheel_purity(root: Path) -> dict:
                 missing = {"sentaince", "exocortex", "cerebral"} - tops
                 # the wheel is publication just like a push (ADR-012): member CONTENT gets the token scan
                 token_hits = scan_members_for_tokens(((n, zf.read(n)) for n in names), M.DENYLIST_TOKENS)
-            ok = not tuner and not missing and not token_hits
+                unpacked = Path(td) / "unpacked"
+                zf.extractall(unpacked)
+            veto_ok, veto_detail = wheel_veto_runs(unpacked)
+            ok = not tuner and not missing and not token_hits and veto_ok
             return {"gate": "wheel_purity", "ok": ok,
-                    "detail": ("clean wheel: community packages present, zero tuner members, no denylisted tokens" if ok else
+                    "detail": ("clean wheel: community packages present, zero tuner members, no denylisted "
+                               "tokens, the veto refuses from the wheel" if ok else
                                f"tuner members: {tuner[:5]}; missing packages: {sorted(missing)}; "
-                               f"token hits: {token_hits[:10]}")}
+                               f"token hits: {token_hits[:10]}; veto: {veto_detail}")}
         except Exception as e:
             return {"gate": "wheel_purity", "ok": False, "detail": f"unbuildable: {type(e).__name__}: {e}"}
 

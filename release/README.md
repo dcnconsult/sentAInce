@@ -1,15 +1,16 @@
 # `release/` — the community/commercial boundary (ADR-011)
 
-This directory is the **single source of truth** for what ships to the public, Apache-2.0 **community
+This directory is the **single source of truth** for what ships to the public, BSD-3-Clause-Clear **community
 repo**. The boundary is *data* (`manifest.py`) enforced by *fail-closed gates* (`prepush_gates.py`), and the
 public repo is **derived** deterministically from the private monorepo — not scrubbed by hand. See
 [docs/ADR.md](../docs/ADR.md) ADR-011.
 
 ## The boundary in one screen
-- **Community (open, Apache-2.0):** the whole local **body** — immune kernel (`sentaince/`, `vendor/kernel/`),
+- **Community (open, BSD-3-Clause-Clear):** the whole local **body** — immune kernel (`sentaince/`, `vendor/kernel/`),
   the C1–C7 evidence lock (`experiments/`, `tests/`), the exocortex host (colony, audit, MCP server, deploy,
   integrity, gauges), the **read-only** Cerebral Substrate slices (`cerebral/`), battle/demos/docker, and the
-  gauge `results/`. *Never paywall safety* — the brake is free by **license**, not just by promise.
+  gauge `results/`. The brake ships in full in the public tree (a copyright license only since
+  ADR-026; no patent license is granted).
 - **Commercial (held out):** `exocortex/tuner/` — the deterministic **policy table** (the honest moat), the
   emulator, the client↔Tuner protocol; plus the future actuator (S3), Consolidator daemon, cross-repo
   Alliance analytics, and the hosted service. *Sell the autopilot, never the brakes.*
@@ -34,7 +35,7 @@ python cerebral/../release/tests/test_release.py            # or: python -m pyte
 3. **`no_denylisted_tokens`** — no private-crucible names / patent ids / maintainer PII / absolute dev
    paths (identifying tokens live in the never-public `denylist_private.py`; generic ones in `manifest.py`).
 4. **`no_secrets`** — no keys/PEM/PATs.
-5. **`license_present`** — the Apache-2.0 `LICENSE` ships.
+5. **`license_present`** — the BSD-3-Clause-Clear `LICENSE` ships.
 
 ## Known work before the first push (the gates will keep failing until done)
 - [ ] **File the provisionals**, then add `release/PROVISIONALS_FILED`. *(The #1 gate — everything waits on it.)*
