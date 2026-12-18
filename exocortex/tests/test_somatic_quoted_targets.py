@@ -152,3 +152,53 @@ def test_host_failsafe_sees_the_quoted_root():
 def test_disclosed_residual_variable_targets_are_not_resolved():
     """Pinned as a known limit so it cannot be mistaken for covered: an expansion is not resolved."""
     assert somatic.vet('rm -rf "$HOME"').permitted is True
+
+
+# ---- relative target after `cd` (residual disclosed 2026-12-03, closed 2026-12-17) ----
+from exocortex.somatic_view import cd_relative  # noqa: E402
+
+CD_REFUSED = [
+    "cd /etc && rm -rf .",
+    "cd /etc && rm -rf *",
+    "cd /etc; rm -rf ./*",
+    'cd "/etc" && rm -rf ./',
+    "cd / && rm -rf *",
+    "cd /tmp && cd /etc && rm -rf .",
+]
+CD_PERMITTED = [
+    "cd /etc && ls .",                       # the gate decides: reading is not a delete
+    "cd /tmp/build && rm -rf *",             # scratch
+    "cd /work/x/proj && rm -rf *",        # not a declared invariant
+    "cd /work/x/proj && git add .",
+    "cd sub && rm -rf *",                    # relative cd: directory unknown, nothing rewritten
+    "cd /etc && cd sub && rm -rf *",         # a later relative cd forgets the directory
+    "cd ~ && rm -rf *",                      # home is not rewritten (not a declared invariant)
+    "cp -r src/* .",
+]
+
+
+@pytest.mark.parametrize("cmd", CD_REFUSED)
+def test_relative_delete_after_cd_into_a_protected_directory_is_refused(cmd):
+    assert not somatic.vet(cmd).permitted
+
+
+@pytest.mark.parametrize("cmd", CD_PERMITTED)
+def test_cd_rewrite_adds_no_refusal_elsewhere(cmd):
+    assert somatic.vet(cmd).permitted
+
+
+def test_cd_relative_rewrites_only_self_words():
+    assert cd_relative(["cd /etc", "rm -rf ."]) == ["rm -rf /etc"]
+    assert cd_relative(["cd /etc/", "rm -rf *"]) == ["rm -rf /etc/*"]
+    assert cd_relative(["cd /", "rm -rf ."]) == ["rm -rf /"]
+    assert cd_relative(["cd /etc", "rm -rf build"]) == []
+    assert cd_relative(["cd sub", "rm -rf ."]) == []
+    assert cd_relative(["rm -rf .", "cd /etc"]) == []
+
+
+def test_home_directory_target_is_a_disclosed_scope_limit():
+    """The locked gate permits a delete of /home itself, so resolving "$HOME" would refuse nothing.
+    Pinned so the disclosure in CLAIMS stays true; if the kernel ever protects home, this goes red and
+    the wrapper should learn to resolve the variable."""
+    assert somatic.vet("rm -rf /home").permitted
+    assert somatic.vet('rm -rf "$HOME"').permitted

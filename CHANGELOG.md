@@ -7,6 +7,50 @@ Numbers are measured on this project's own hardware unless stated, and negative 
 
 ## [Unreleased]
 
+## [0.1.18] — 2026-12-17
+
+**A correction and its fix.** The v0.1.17 notes said `deploy install --fail-closed` blocks when the veto
+cannot load. It does not, and it never did. This release makes the hook itself refuse in that case, when
+you have turned the veto on. The locked kernel is untouched: the 99-test C1–C7 lock passes as before and
+there is no API change. The pinned hook gained 13 lines under a recorded re-baseline (ADR-016).
+
+### Corrected
+
+- **`--fail-closed` never covered a veto that cannot load.** The hook catches its own errors and exits 0
+  with no output, so the host sees a healthy hook. `--fail-closed` sets `onFailure: "block"` in the host
+  settings, which acts on a hook process that crashes or times out. Measured on the source tree with the
+  gate module hidden: lethal probe, `somatic` mode, exit 0, empty output, no audit row; refused with the
+  module visible. The v0.1.16 line "makes a crashed veto hook block the call" was too broad for the same
+  reason. `docs/CLAIMS.md` carries the correction.
+- **The home directory is not protected.** v0.1.17 listed `rm -rf "$HOME"` as a variable the reader could
+  not resolve. Resolving it would change nothing: the locked gate permits `rm -rf /home` itself, because
+  home is not one of the oracle's declared invariants.
+
+### Fixed
+
+- **A veto that cannot run now refuses, when you turned it on.** In `somatic` and `full` mode a Bash or
+  PowerShell call is denied when the veto cannot give a verdict, with a reason that says so. A refusal
+  the veto can still give survives an unrelated error in the handler.
+  - In the default `observe` mode the call is still allowed. The failure is now written to the audit
+    (`VetoFallback`), and the lethal failsafe is honoured whenever the veto loads.
+  - Cursor gets the same deny through the adapter.
+  - **Cost:** in `somatic` or `full` mode a broken install blocks every shell command until it is fixed
+    or the mode is set back to `observe`.
+  - Tested by driving the real hook with the gate module hidden, with a working-veto control per case.
+- **A broken veto is visible.** The session-start line carries a warning when the veto self-test fails,
+  `deploy status` reports `veto: {ok, detail}`, and `deploy install` warns. A working veto stays silent.
+- **A relative target after `cd` is judged against that directory.** `cd /etc && rm -rf .` passed the
+  gate up to v0.1.17 and is now refused. Only a `cd` to an absolute path is followed.
+  - Replay over 20,435 distinct historical Bash commands (8,407 with a `cd` part): refusals 29 -> 29,
+    none added, none lifted.
+
+### Still open
+
+- A hook process that never starts still fails open unless `--fail-closed` is set. That option's host
+  behaviour is taken from the host's documentation, not measured here.
+- Lines with a heredoc or command substitution are not split, and variables are not resolved.
+- Non-command tools and every other hook event stay fail-open by design.
+
 ## [0.1.17] — 2026-12-17
 
 **If you installed with `pip`, upgrade.** Up to v0.1.16 a pip install had no working safety veto. This
@@ -24,8 +68,8 @@ byte-identical, and there is no API change.
     they were not each tested. Source checkouts were never affected.
   - The wheel now ships the gate module. The release gate runs the veto from the built wheel's own files
     and fails if it does not refuse, with a control that the check fails when the module is missing.
-  - Still open: a veto that cannot load fails open silently by default. `deploy install --fail-closed`
-    blocks instead.
+  - Still open at this release: a veto that cannot load fails open silently. (This entry first said
+    `deploy install --fail-closed` blocks instead. That was wrong; corrected and fixed in 0.1.18.)
 - **The Bash gate judges what the shell will run: quoted targets and each command of a compound line.**
   Up to v0.1.16 two forms passed the whole gate: a quoted protected target (`rm -rf "/"`,
   `rm -rf "/etc"`), and a protected-target command that was not first on a compound line

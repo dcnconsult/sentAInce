@@ -101,7 +101,9 @@ What the system does today, with the verified evidence behind each. Honest statu
 
 - **Somatic veto** **[shipped]** — model-independent `PreToolUse` deny on lethal/destructive commands
   (e.g. `rm -rf /`), with a lethal failsafe even in observe mode.
-- **Fail-open everywhere** **[shipped]** — any hook error → allow/no-op; the agent is never blocked by a bug.
+- **Fail-open, except a veto you turned on** **[shipped]** — any hook error → allow/no-op, so the agent is
+  never blocked by a bug. Since v0.1.18, in `somatic`/`full` mode a shell command is refused when the veto
+  itself cannot run (`exocortex/veto_health.py`).
 - **Kernel-lock integrity (ADR-009)** **[dormant]** (`integrity.mode`) — hashes the frozen safety DNA against a
   committed baseline; a mismatch fails **closed** (`exit 1` apoptosis at SessionStart). A hash-chained audit
   ledger snaps on any silent edit to a past record. The locked-DNA glob set is code-level (not Genome-overridable,

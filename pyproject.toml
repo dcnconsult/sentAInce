@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sentaince"
-version = "0.1.17"
+version = "0.1.18"
 description = "Phase II embodiment of the FreqOS organism — a synthetic immune system (auto-immune interlock)."
 readme = "README.md"
 license = "BSD-3-Clause-Clear"

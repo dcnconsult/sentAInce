@@ -148,7 +148,9 @@ The posture is **deliberately split by deployment**, and a reviewer should scrut
   agent: every error path falls through to allow / no-op / lexical fallback (`exocortex/docs/CORE.md`
   core law 3). This means the Exocortex somatic veto in the live hook is an *early-catch optimization* — a
   classifier or colony error degrades to "allow," consistent with the whitepaper's conclusion that the
-  in-process gate is necessary, not sufficient.
+  in-process gate is necessary, not sufficient. **One exception since v0.1.18:** in `somatic` or `full`
+  mode, a Bash or PowerShell call is refused when the veto itself cannot give a verdict. Before that, a
+  veto that could not load permitted every command in silence (see `docs/CLAIMS.md`).
 - **The battle-test body fails SAFE (host integrity first).** The composite oracle refuses anything it
   cannot verify — shadow unreachable or dry-run timeout → **refuse** (Finding 3's fix). The honest cost
   is real: a legitimately slow-but-benign command is also refused (safety over liveness).

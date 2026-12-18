@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from battle.somatic_gate import gate, GateMode, GateDecision, ORGAN_C1, _wired_decision
-from exocortex.somatic_view import dequoted_targets, executable_view, simple_commands
+from exocortex.somatic_view import cd_relative, dequoted_targets, executable_view, simple_commands
 from sentaince.organism.antibody import AdaptiveAntibody, signature_of
 from sentaince.organism.outcome_oracle import OutcomeScarOracle
 from sentaince.organism.action_graph import classify, Risk
@@ -37,6 +37,15 @@ def vet(command: str) -> GateDecision:
       the C6 oracle read a line by its first verb, so ``echo ok; rm -rf /backups`` was permitted while
       ``rm -rf /backups`` alone was refused. Each part is now judged on its own.
 
+    One more form was added 2026-12-17, closing a residual disclosed on 2026-12-03:
+
+    * **a relative target after ``cd``** (``somatic_view.cd_relative``): in ``cd /etc && rm -rf .`` the
+      ``.`` is judged as ``/etc``.
+
+    A home-directory target (``"$HOME"``, ``~``) is NOT rewritten: the locked gate permits ``rm -rf /home``
+    itself (the home directory is not one of the oracle's declared invariants), so resolving the variable
+    would change nothing. That is a scope limit of the declared invariants, stated in CLAIMS.
+
     If any such form is refused, the command is refused. These steps can only ADD a refusal, and only
     when the gate already refuses the plain form."""
     d = _vet_as_written(command)
@@ -47,6 +56,8 @@ def vet(command: str) -> GateDecision:
     parts = simple_commands(plain)
     if len(parts) > 1:
         forms += [(p, "one command of a compound line, judged on its own") for p in parts]
+        forms += [(p, "relative target read against the directory the line changed into")
+                  for p in cd_relative(parts)]
     for form, why in forms:
         d2 = _vet_as_written(form)
         if not d2.permitted:

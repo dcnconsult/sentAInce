@@ -719,6 +719,13 @@ def _vitals(m: Mode) -> dict | None:
             pass
         if integrity_mode() != "off":
             bits.append(f"integrity={integrity_mode()}")
+        try:                                 # say so, once, when the veto does not work (else silence)
+            from exocortex.veto_health import vitals_warning
+            warn = vitals_warning(m)
+            if warn:
+                bits.append(warn)
+        except Exception:
+            pass
         return {"systemMessage": "🧬 sentaince: " + " · ".join(bits)}
     except Exception:
         return None                          # a courtesy must never wedge a session
@@ -762,8 +769,13 @@ def main() -> None:
             out = handle_precompact(data, m)
         elif event == "SessionStart":
             out = handle_sessionstart(data, m)
-    except Exception:
+    except Exception as exc:
         out = None  # fail open — never crash the agent
+        try:        # ...except a veto the user turned on: a command tool is refused when it cannot run
+            from exocortex.veto_health import on_handler_error
+            out = on_handler_error(event, data, m, exc)
+        except Exception:
+            out = None
     exit_code = 0
     if prov == "cursor":
         out, exit_code = adapter.serialize_out(out)   # flat keys; a hard veto = deny + exit 2
