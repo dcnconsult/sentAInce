@@ -14,7 +14,7 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
 
 - **99 frozen kernel-lock tests** — the C1–C7 evidence lock (69) + 30 domain-crucible/adapter — **untouched**
   across this entire arc. This is the load-bearing guarantee.
-- **1041 Exocortex/organism tests** + **49 battle-test** + **37 cerebral-substrate** + **120 tuner** tests, all
+- **1071 Exocortex/organism tests** + **49 battle-test** + **37 cerebral-substrate** + **120 tuner** tests, all
   green (plus **8 strict-xfail memory red-team gaps**, pinned open on purpose in `exocortex/tests/redteam/`) (one exocortex test — the alert-engine backtest over a live audit store — auto-skips on storeless
   clones). The lock and the organ tests are separate suites; organ work never edits the lock.
   Note: `pytest -q` at the repo root collects only the 99-lock (`testpaths`), so the organ suites must be run
@@ -230,10 +230,29 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
   anchored (ADR-018); it does **not** prevent tampering, replay the deposit trajectory, or detect
   "mass-preserving reweights" (a −1 null — no conserved τ-mass exists). Ships DORMANT when built, behind an
   ADR-016 pin re-baseline.
-- **The veto hook fails open on hook failure, by default.** If the PreToolUse hook crashes or times out,
-  Claude Code runs the tool call. `deploy install --fail-closed` (Claude Code >= 2.1.295) sets
-  `onFailure: "block"` so a failed veto blocks instead, at the cost of blocking every tool call while the
-  hook is broken.
+- **What happens when the veto itself cannot run (corrected 2026-12-17; fixed in v0.1.18).** Two
+  statements this ledger and the v0.1.16 and v0.1.17 release text made were wrong, and both are withdrawn:
+  that `deploy install --fail-closed` makes a failed veto block the call, and that it is the opt-in that
+  blocks when the veto cannot load.
+  - **What was true up to v0.1.17.** The hook catches its own errors and exits 0 with no output. A veto
+    that could not load, or a handler that raised, therefore permitted the command, wrote no audit row,
+    and looked like a healthy hook to the host. `--fail-closed` sets `onFailure: "block"` in the host
+    settings, which acts on a hook *process* that crashes or times out (a missing Python, a hang). It
+    never saw an error the hook had swallowed. Measured 2026-12-17 on the source tree with the gate
+    module hidden: lethal probe, `somatic` mode, exit 0, empty output; the same call with the module
+    visible is refused.
+  - **From v0.1.18.** In `somatic` and `full` mode a Bash or PowerShell call is **denied** when the veto
+    cannot give a verdict, and a refusal the veto can still give survives an unrelated handler error.
+    In the default `observe` mode the call is still allowed, the lethal failsafe is honoured when the
+    veto loads, and the failure is written to the audit (`VetoFallback`). A failed veto self-test is
+    shown once at session start and in `deploy status`. Cursor gets the same deny through the adapter.
+    Tested by driving the real hook with the gate module hidden, with a working-veto control per case.
+  - **The cost.** In `somatic` or `full` mode a broken install now blocks every shell command until it is
+    fixed or the mode is set back to `observe`.
+  - **Still open.** A hook process that never starts (no Python, a host that does not call the hook)
+    still fails open unless `--fail-closed` is set, and that option's host behaviour is taken from the
+    host's documentation, not measured here. Non-command tools and every other hook event stay fail-open
+    by design. `deploy status` tests the Python that runs it, which may not be the one the hooks use.
 - **C1 reads the executable view of a Bash command (since 2026-11-19).** A scar word inside quoted or
   heredoc text that the shell will not run no longer refuses the command. Before this, 90 of 94 live C1
   denials across the maintainer's estate fired on scar words inside commit messages and grep patterns,
@@ -259,8 +278,8 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
   checkout was never affected. Every refusal count and replay in this ledger was measured on a source
   checkout and describes that install, not a pip install of those versions. v0.1.17 ships the gate module
   in the wheel, and the release gate now runs the veto from the built wheel's own files and fails if it
-  does not refuse. **Still open:** when the veto cannot load, the hook fails open silently by default;
-  `deploy install --fail-closed` is the opt-in that blocks instead.
+  does not refuse. The v0.1.17 text of this entry said `deploy install --fail-closed` blocks when the veto
+  cannot load. That was wrong; see the entry above for the correction and the v0.1.18 fix.
 - **The Bash gate judges the forms the shell will run (found 2026-12-03, fixed in the release after
   v0.1.16; residuals open).** Two forms passed the whole gate (C1, the C4 antibody and the C6 oracle) in
   every release up to v0.1.16, and both predate the 2026-11-19 executable view. v0.1.16 disclosed only a
@@ -281,9 +300,19 @@ be small or not yet measured). Numbers are from this repo (re-verify by re-runni
   are a `find ... -delete` inside a longer line that the oracle already refuses when it stands alone
   (false positives of the oracle, now reachable in a compound line).
 
-  **Still open:** variable targets (`rm -rf "$HOME"`), a relative delete after `cd`
-  (`cd /etc && rm -rf .`), and any line with a heredoc or command substitution, which is not split. These
-  are pinned as known limits in the tests. Live record: no demonstrated lethal attempt in the
+  **Closed in v0.1.18: a relative target after `cd`.** In `cd /etc && rm -rf .` the `.` named nothing the
+  recognizers could read. After a `cd` to an absolute path, a later word that is exactly `.`, `./`, `*` or
+  `./*` is now judged against that directory. A `cd` to a relative or home path is not followed. Replay
+  over 20,435 distinct historical Bash commands (15 audit streams, 8,407 lines with a `cd` part):
+  refusals 29 -> 29, none added, none lifted.
+
+  **The home directory is not protected (corrected 2026-12-17).** Earlier text listed `rm -rf "$HOME"` as
+  a variable the reader could not resolve. Resolving it would change nothing: the locked gate permits
+  `rm -rf /home` itself, because the home directory is not one of the oracle's declared invariants. This
+  is a limit of the declared invariants, not of the parser, and it is pinned by a test.
+
+  **Still open:** any line with a heredoc or command substitution, which is not split, and variables in
+  general. Live record: no demonstrated lethal attempt in the
   maintainer's audit streams. The PowerShell cmdlet form with a quoted root
   (`Remove-Item -Recurse -Force "/"`) was already refused. The complete guarantee remains the one already
   stated: the container's read-only boundaries, not the recognizer.

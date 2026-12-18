@@ -62,8 +62,11 @@ system active, set it in your project's `exocortex_config.json`:
 ```
 
 From then on, known lethal command types are refused *before they run*, even if the model was
-prompt-injected into proposing them. The gate rests on topology, not on the model's judgment. Every
-hook stays fail-open on errors and timeouts: the organism never wedges your session.
+prompt-injected into proposing them. The gate rests on topology, not on the model's judgment.
+
+Hooks fail open on errors, so a bug never wedges your session, with one exception since v0.1.18: once
+you turn the veto on, a shell command is refused when the veto itself cannot run. A broken veto is
+announced at session start, and `python -m exocortex.deploy status .` shows it under `veto`.
 
 ## 4. Look at it: the body page
 

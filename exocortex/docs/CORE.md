@@ -37,7 +37,8 @@ Python program (`exocortex/hook.py`). There is no daemon; each hook event is a f
 2. **Abstain on novelty.** A new/unconverged goal-class injects nothing — never surface stale memory on
    novel work (the anti-clutter discipline). Concretely: splice only after a class has repetition
    (`min_deposits_to_splice`), and the classifier seeds a *new* class rather than forcing a false merge.
-3. **Fail open.** A hook must never crash the agent. Every error path falls through to allow / no-op /
+3. **Fail open** (one exception since v0.1.18: in `somatic`/`full` mode a shell command is refused when
+   the veto itself cannot run). A hook must never crash the agent. Every error path falls through to allow / no-op /
    lexical fallback.
 4. **Verify against the substrate.** Hook contracts and kernel behaviors are *measured*, not trusted from
    docs (the docs were wrong twice).

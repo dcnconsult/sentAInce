@@ -450,6 +450,11 @@ def install(target: str, *, mode="observe", integrity="off", audit_chain=True,
         _install_cursor_hooks(t, mode=mode, wsl=wsl, colony=colony)
         warnings.append(".cursor/hooks.json carries machine-specific absolute paths — gitignore it unless "
                         "you intend to share it (teammates' paths differ; a stale path fails open, harmless)")
+    veto = _veto_status()
+    if not veto["ok"]:
+        warnings.append(f"VETO NOT WORKING in this Python ({veto['detail']}): "
+                        + ("command tools will be BLOCKED until it is fixed" if mode in ("somatic", "full")
+                           else "dangerous commands will NOT be refused"))
     bootstrap = _install_bootstrap(t, mode=mode, provider=provider)
     skill = None
     if provider in ("claude", "both"):
@@ -520,7 +525,19 @@ def status(target: str) -> dict:
         "capsule_present": (_state_dir(t) / "capsule.json").exists(),
         "skill_present": (_skill_path(t).exists()
                           and _SKILL_MARK in _skill_path(t).read_text(encoding="utf-8", errors="replace")),
+        "veto": _veto_status(),
     }
+
+
+def _veto_status() -> dict:
+    """Does the veto load and refuse a catalogued lethal command in THIS Python? (The hooks run the
+    interpreter baked into the hook command; if that is a different environment, test it there.)"""
+    try:
+        from exocortex.veto_health import self_test
+        ok, detail = self_test()
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    return {"ok": ok, "detail": detail}
 
 
 def main(argv=None) -> int:

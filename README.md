@@ -94,7 +94,26 @@ being wrong, `(1 − 0.60)·8 = 3.2`, cleared the "just ask" threshold of 2.0. I
 push is not lethal. It paused and put a human in the loop. A command it recognizes as *lethal* never
 reaches this prompt at all, because the somatic reflex has already refused it.
 
-## What's new in 0.1.17
+## What's new in 0.1.18
+
+**The locked kernel is untouched.** 99 frozen tests, the C1–C7 lock, no API change. The pinned hook
+gained 13 lines under a recorded re-baseline. This release corrects one statement in the 0.1.17 notes
+and fixes what it described. Full detail in the [changelog](CHANGELOG.md).
+
+- **✏️ Correction: `--fail-closed` never covered a veto that cannot load.** The hook swallowed its own
+  error and exited cleanly, so that option had nothing to act on. The 0.1.17 notes said otherwise.
+- **🛡️ A veto that cannot run now refuses, when you turned it on.** In `somatic` and `full` mode a shell
+  command is denied when the veto has no verdict to give. In the default `observe` mode the call is still
+  allowed, and the failure is now audited.
+  - The cost: a broken install in `somatic` or `full` mode blocks shell commands until it is fixed.
+- **🔔 A broken veto is visible.** A warning at session start, a `veto` field in `deploy status`, and a
+  warning from `deploy install`. A working veto stays silent.
+- **📂 A relative delete after `cd` is judged against that directory.** `cd /etc && rm -rf .` is now
+  refused. Replay over 20,435 distinct historical Bash commands: none added, none lifted.
+- **⚠️ Not protected: the home directory.** `rm -rf "$HOME"` is permitted, because home is not one of the
+  gate's declared invariants. See [`docs/CLAIMS.md`](docs/CLAIMS.md).
+
+## What was new in 0.1.17
 
 **The locked kernel is untouched.** 99 frozen tests, the C1–C7 lock, no API change, and the pinned hook is
 byte-identical. This release makes the veto work from a pip install, closes the two Bash gate gaps found
@@ -107,8 +126,8 @@ while testing 0.1.16, and changes the license. Full detail in the [changelog](CH
   protected-target command later on a compound line (`echo ok; rm -rf /backups`) both passed the gate up
   to 0.1.16. Both are now refused.
   - Replay over 20,061 distinct historical Bash commands: refusals 26 → 28, none lifted.
-  - Still open: variable targets (`"$HOME"`), a relative delete after `cd`, and lines with a heredoc or
-    command substitution. See [`docs/CLAIMS.md`](docs/CLAIMS.md).
+  - Open at 0.1.17: a relative delete after `cd` (closed in 0.1.18), and lines with a heredoc or command
+    substitution. See [`docs/CLAIMS.md`](docs/CLAIMS.md).
 - **📜 The license is now BSD 3-Clause Clear.** It grants copyright permissions and no patent license.
   Releases up to 0.1.16 stay available under Apache-2.0. What ships does not change: the same code is in
   the open tree and it all runs locally. See ADR-026 in [`docs/ADR.md`](docs/ADR.md).
@@ -131,7 +150,8 @@ that only *mention* a dangerous word. Full detail in the [changelog](CHANGELOG.m
   [`docs/CLAIMS.md`](docs/CLAIMS.md).
 - **🔔 Harness-started turns are not goals.** Task notifications and subagent hand-backs no longer open a
   new task class or splice memory.
-- **🔒 `deploy install --fail-closed`** makes a crashed veto hook block the call. Off by default.
+- **🔒 `deploy install --fail-closed`** asks the host to block when the hook process crashes or times
+  out. Off by default. (It does not cover an error inside the hook; see 0.1.18.)
 - **🧪 The A4 efficacy study's harness and trial container** are in the tree. Its pre-registration is a
   draft, and nothing has been scored.
 

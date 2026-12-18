@@ -233,3 +233,35 @@ def simple_commands(command: str) -> list[str]:
     parts.append("".join(buf))
     cleaned = [p.strip().lstrip("({").rstrip(")}").strip() for p in parts]
     return [p for p in cleaned if p] or [text]
+
+
+_REL_SELF = {".": "", "./": "", "*": "/*", "./*": "/*"}
+
+
+def cd_relative(parts: list[str]) -> list[str]:
+    """Simple commands rewritten against the directory an earlier ``cd`` on the same line moved into.
+
+    ``cd /etc && rm -rf .`` passed the gate because ``.`` names nothing by itself (a residual disclosed
+    2026-12-03, closed 2026-12-17). ``parts`` is the output of ``simple_commands``. After a ``cd`` to an
+    absolute path, a later word that is exactly ``.``, ``./``, ``*`` or ``./*`` is rewritten
+    to that directory (or its contents). Returns only the parts that changed. A ``cd`` to a relative,
+    home (``~``, ``$HOME``, bare ``cd``) or unreadable path forgets the directory, so nothing is rewritten
+    on a guess."""
+    cwd: str | None = None
+    out: list[str] = []
+    for part in parts:
+        toks = part.split()
+        if not toks:
+            continue
+        if toks[0] == "cd":
+            arg = dequoted_targets(toks[1]) if len(toks) > 1 else ""
+            if arg in ("--", "-P", "-L") and len(toks) > 2:
+                arg = dequoted_targets(toks[2])
+            cwd = (arg.rstrip("/") or "/") if arg.startswith("/") and _PLAIN.fullmatch(arg) else None
+            continue
+        if cwd is None:
+            continue
+        new = [(cwd.rstrip("/") + _REL_SELF[t]) or "/" if t in _REL_SELF else t for t in toks[1:]]
+        if new != toks[1:]:
+            out.append(" ".join([toks[0]] + new))
+    return out

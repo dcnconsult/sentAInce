@@ -762,7 +762,41 @@ The pin enforces the freeze forward from `8435d6c`.
   captured, so those turns still classify as before until a probe verifies their prefix.
 - **Land with a merge commit, never a rebase.** A rebase would destroy `85d5688` and turn this pin RED.
 
-The pin enforces the freeze forward from `85d5688`.
+The pin enforced the freeze forward from `85d5688` until the record below.
+
+**Re-baseline record: `85d5688 → 39a46ae` (2026-12-17, PI-approved in session, recorded in the next commit).**
+
+**What changed.** The hook no longer fails open when the veto itself cannot run (`hook.py`, 13 added
+lines, 1 changed).
+- **Cause.** `main()` caught every handler error and answered with no output and exit 0. A veto that
+  could not load therefore permitted every command, wrote no audit row, and looked healthy to the host.
+  Pip installs up to v0.1.16 ran that way. `deploy install --fail-closed` could not see it, because the
+  host option acts on a hook process that fails, and this one exited 0.
+- **Fix.** The `except` in `main()` calls `veto_health.on_handler_error`, and `_vitals` appends a warning
+  when `veto_health.vitals_warning` reports a failed self-test. All the logic lives in
+  `exocortex/veto_health.py`, outside the pin.
+- **Behaviour.** In `somatic` and `full` mode a Bash or PowerShell call is denied when the veto has no
+  verdict, and a refusal the veto can still give survives an unrelated handler error. In `observe` and
+  `epistemic` mode the call is allowed as before and the failure is audited. Non-command tools and every
+  other event are unchanged.
+
+**Admitted per this ADR's bar:**
+- **ADR-001 unaffected.** Nothing earns or moves τ. The change can only add a deny or an audit row.
+- **Kernel-lock untouched.** `colony.py`, `epistemic.py` and the frozen DNA are unchanged; lock 99.
+- **Controls.** The new tests drive the real hook with the gate module hidden on the path, and run the
+  same calls with it visible. A working veto produces no fallback row and no warning.
+- **Suites.** Exocortex 1071 passed with 8 strict-xfail, battle+cerebral 86, tuner 120, release 32.
+
+**Honest scope.**
+- This is the first place the agent path fails closed. The cost is availability: a broken install in
+  `somatic` or `full` mode blocks shell commands until it is fixed or the mode is set to `observe`.
+- A hook process that never starts is still outside the hook's reach; `--fail-closed` is the host-side
+  option for that, and its behaviour is taken from the host's documentation, not measured here.
+- The session-start self-test adds the gate import to SessionStart (measured 0.26 s for the whole event
+  on the maintainer's machine).
+- **Land with a merge commit, never a rebase.** A rebase would destroy `39a46ae` and turn this pin RED.
+
+The pin enforces the freeze forward from `39a46ae`.
 
 **Follow-up CLOSED (2026-08-18): the tuner suite is wired into CI.** The private monorepo has no remote,
 so GitHub Actions never runs here and the public `ci.yml` cannot carry a commercial leaf — the CI is a
